@@ -1,0 +1,80 @@
+# Coffre d'exemple de Radastra (décision 32, section 23 de la spécification).
+# Les dates des notes sont écrites autour de cette date de référence ; chaque
+# copie les décale jusqu'au jour même, pour garder les couleurs d'âge.
+reference_date = 2026-12-13
+
+# Lectures de Claude inventées, montrées seulement sur le coffre d'exemple
+# (anneaux dorés, panneau « Lu par Claude »), datées « il y a n minutes ».
+# mode : « stdio » = Claude sur l'ordinateur, « http » = claude.ai à distance.
+[[reads.fr]]
+path = "cuisine/Pain au levain.md"
+mode = "stdio"
+tokens = 640
+ago_minutes = 1
+
+[[reads.fr]]
+path = "cuisine/Levain.md"
+mode = "stdio"
+tokens = 410
+ago_minutes = 2
+
+[[reads.fr]]
+path = "voyages/Japon.md"
+mode = "http"
+tokens = 520
+ago_minutes = 18
+
+[[reads.fr]]
+path = "cuisine/Pain au levain.md"
+mode = "stdio"
+tokens = 640
+ago_minutes = 25
+
+[[reads.fr]]
+path = "explorations/Constellations.md"
+mode = "http"
+tokens = 380
+ago_minutes = 70
+
+[[reads.fr]]
+path = "_systeme/reveil.md"
+mode = "stdio"
+tokens = 300
+ago_minutes = 110
+
+# Mêmes lectures pour le coffre anglais (Alex).
+[[reads.en]]
+path = "cooking/Sourdough bread.md"
+mode = "stdio"
+tokens = 600
+ago_minutes = 1
+
+[[reads.en]]
+path = "cooking/Starter.md"
+mode = "stdio"
+tokens = 390
+ago_minutes = 2
+
+[[reads.en]]
+path = "travel/Japan.md"
+mode = "http"
+tokens = 490
+ago_minutes = 18
+
+[[reads.en]]
+path = "cooking/Sourdough bread.md"
+mode = "stdio"
+tokens = 600
+ago_minutes = 25
+
+[[reads.en]]
+path = "explorations/Constellations.md"
+mode = "http"
+tokens = 360
+ago_minutes = 70
+
+[[reads.en]]
+path = "_system/wake-up.md"
+mode = "stdio"
+tokens = 280
+ago_minutes = 110

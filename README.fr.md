@@ -1,0 +1,113 @@
+# Radastra
+
+*[English](https://github.com/Stealtharrow90/radastra/blob/HEAD/README.md) · Français*
+
+Une mémoire pour Claude, faite de vos propres notes. Vous écrivez (ou Claude propose) des notes Markdown rangées par domaine ; Claude les lit quand il en a besoin, au lieu de tout oublier d'une conversation à l'autre. Les notes restent des fichiers ordinaires sur votre ordinateur, lisibles avec ou sans [Obsidian](https://obsidian.md).
+
+Le nom vient du latin *radix* (racine) et *astra* (étoiles) : de la racine aux étoiles.
+
+> Version 0.1 : utilisable, testée sous Windows avec Claude de bureau et Claude Code. macOS et Linux ne sont pas encore testés.
+
+## Ce que fait Radastra
+
+- **Claude lit vos notes** par le protocole MCP : d'abord un court « réveil », puis le sommaire d'un domaine, puis seulement les notes utiles. Il ne peut ni modifier ni supprimer une note.
+- **Claude propose, vous décidez.** Une note proposée par Claude attend dans « À valider » ; rien n'entre dans votre coffre sans votre clic (« Garder », « Corriger » ou « Refuser »). Ce qui ressemble à un mot de passe ou à une clé est signalé avant d'être gardé.
+- **Une fenêtre en forme de galaxie** (`radastra --ui`) : une étoile par note, une couleur par domaine, les liens entre les notes. Cliquez une étoile pour lire la note ou la modifier. « Lu par Claude » montre les notes que Claude a lues ces deux dernières heures.
+- **Démarrer sans page blanche** : le bouton « Importer ce que Claude sait de moi » prépare un message à coller dans claude.ai ; Claude répond avec des notes que vous collez dans « À valider », puis vous gardez celles qui sont justes.
+- **Rien n'est envoyé** : aucune télémétrie, aucun compte. Vos notes ne quittent l'ordinateur que si vous activez vous-même l'accès à distance (voir plus bas).
+
+## Installer
+
+**Windows** : téléchargez `Radastra-Setup-<version>.exe` sur la page des versions (Releases) et lancez-le. Ni droits d'administrateur ni Python nécessaires. Il ajoute Radastra au menu Démarrer et la commande `radastra` au terminal ; la désinstallation se fait dans Paramètres → Applications (votre configuration et votre coffre sont gardés). Tant que l'installateur n'est pas signé, Windows peut afficher « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même ».
+
+**Autres systèmes, ou sans l'installateur** : il faut [uv](https://docs.astral.sh/uv/getting-started/installation/), l'outil qui installe Radastra et le Python dont il a besoin. Dans PowerShell :
+
+```powershell
+uv tool install radastra
+```
+
+Vérifiez ensuite l'installation :
+
+```powershell
+radastra --diagnostic
+```
+
+## Premiers pas
+
+1. **Ouvrez la fenêtre** :
+
+   ```powershell
+   radastra --ui
+   ```
+
+   Au premier lancement, elle montre un coffre d'exemple, celui de Camille, une personne inventée, et une visite guidée en six étapes explique ce que vous voyez.
+
+2. **Choisissez votre coffre** : bouton « Choisir mon coffre » dans le bandeau. Un dossier vide devient un coffre de départ, prêt à remplir ; un dossier qui contient déjà des notes Markdown (un coffre Obsidian, par exemple) est utilisé tel quel. Radastra écrit lui-même le fichier de configuration.
+
+3. **Branchez Radastra à Claude** (voir ci-dessous), puis redémarrez l'application Claude.
+
+4. **Remplissez votre coffre** : écrivez vos notes, ou utilisez « À valider » → « Importer ce que Claude sait de moi ».
+
+## Brancher Radastra à Claude
+
+**Claude Code** : dans un terminal,
+
+```powershell
+claude mcp add --scope user radastra -- radastra
+```
+
+**Claude de bureau** : menu Réglages → Développeur → « Modifier la configuration », ce qui ouvre le fichier `claude_desktop_config.json`. Ajoutez-y :
+
+```json
+{
+  "mcpServers": {
+    "radastra": {
+      "command": "radastra"
+    }
+  }
+}
+```
+
+Avec l'installateur Windows, utilisez le chemin complet : `"C:\\Users\\<vous>\\AppData\\Local\\Programs\\Radastra\\radastra.exe"`. Avec uv, si Claude ne trouve pas la commande, remplacez `"radastra"` par son chemin complet, que donne `uv tool dir --bin` (sous Windows : `C:\\Users\\<vous>\\.local\\bin\\radastra.exe`, avec des barres doublées). Redémarrez Claude de bureau : Radastra apparaît dans la liste des connecteurs.
+
+**claude.ai (web, téléphone)** : possible avec `radastra --http`, derrière un tunnel Cloudflare protégé par Cloudflare Access. Seuls les domaines que vous choisissez sont visibles, et Claude ne peut que déposer des propositions dans « À valider ». Cette installation demande un nom de domaine et un compte Cloudflare ; mode d'emploi pas à pas : [`docs/acces-a-distance.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/acces-a-distance.md).
+
+## Commandes
+
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `radastra --ui` | Ouvre la fenêtre galaxie |
+| `radastra --diagnostic` | Vérifie l'installation et la configuration (`--online` : vérifie aussi l'adresse publique) |
+| `radastra --lint` | Contrôle le coffre sans rien modifier : notes périmées, liens cassés, en-têtes invalides |
+| `radastra --usage` | Estime les tokens servis à Claude |
+| `radastra` | Serveur MCP local ; c'est l'application Claude qui le lance |
+| `radastra --http` | Serveur MCP pour l'accès à distance |
+
+## Où sont les choses
+
+- **Vos notes** : dans le dossier du coffre que vous avez choisi. Ce sont les fichiers qui font foi ; l'index de recherche est reconstruit en mémoire à chaque lancement.
+- **La configuration** : `%APPDATA%\Radastra\config.toml` sous Windows, `~/Library/Application Support/Radastra/config.toml` sous macOS, `~/.config/Radastra/config.toml` sous Linux. Exemple commenté : [`config.example.toml`](https://github.com/Stealtharrow90/radastra/blob/HEAD/config.example.toml).
+- **Le comportement détaillé**, cas par cas : [`docs/specification.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/specification.md).
+
+## Pour les développeurs
+
+```powershell
+uv sync
+uv run pytest -q
+```
+
+Installateur Windows (il faut [Inno Setup 6](https://jrsoftware.org/isinfo.php)) : `powershell -File packaging\windows\build.ps1`, résultat dans `packaging\windows\Output`.
+
+Conventions du code : [`CLAUDE.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/CLAUDE.md). Bibliothèques tierces et leurs licences : [`THIRD-PARTY.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/THIRD-PARTY.md). Comment contribuer : [`CONTRIBUTING.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/CONTRIBUTING.md).
+
+Radastra est écrit avec l'aide de Claude Code (Anthropic).
+
+## Soutenir
+
+Radastra est gratuit et le restera. S'il vous est utile, vous pouvez soutenir son développement sur [GitHub Sponsors](https://github.com/sponsors/Stealtharrow90).
+
+## Licence
+
+Copyright (C) 2026 Stealtharrow90
+
+[AGPL-3.0-or-later](https://github.com/Stealtharrow90/radastra/blob/HEAD/LICENSE)

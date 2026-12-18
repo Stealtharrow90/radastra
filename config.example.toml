@@ -1,0 +1,98 @@
+# Exemple de configuration de Radastra.
+#
+# Copie ce fichier ici, puis adapte-le :
+#   Windows : %APPDATA%\Radastra\config.toml
+#   macOS   : ~/Library/Application Support/Radastra/config.toml
+#   Linux   : ~/.config/Radastra/config.toml
+#
+# Windows : si c'est l'application Claude de bureau qui a créé ce fichier, il se
+# trouve en réalité dans %LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming\Radastra
+# (paquet MSIX). Radastra l'y trouve tout seul. La variable RADASTRA_CONFIG permet
+# d'indiquer un autre fichier ; elle a toujours priorité.
+#
+# Ne mets jamais de mot de passe ni de clé dans ce fichier.
+
+# Langue de l'interface : "auto" suit la langue du système, sinon "fr" ou "en".
+language = "auto"
+
+[vault]
+# Chemin du coffre (dossier de notes Markdown). Barres obliques "/" acceptées aussi sous Windows.
+# Le plus simple : le bouton « Choisir mon coffre » de la fenêtre (radastra --ui) écrit ce chemin pour vous.
+# Sinon, copiez le dossier src/radastra/starter_vault/fr du dépôt où vous voulez et indiquez son chemin ici.
+# Coffre en anglais : copiez src/radastra/starter_vault/en et remplacez les trois réglages suivants par
+#   system_folder = "_system"
+#   inbox_folder = "_inbox"
+#   templates_folder = "_system/templates"
+path = "C:/Users/moi/Documents/MonCoffre"
+# Dossier des fichiers système (réveil, index, journal, modèles).
+system_folder = "_systeme"
+# Dossier des propositions de Claude en attente de validation.
+inbox_folder = "_a_valider"
+# Dossier des modèles d'Obsidian, relatif au coffre : jamais servi comme une note.
+# "" = aucun dossier de modèles.
+templates_folder = "_systeme/modeles"
+# Dossiers que Radastra ne lit jamais, même s'ils sont dans le coffre.
+excluded = [".obsidian", ".git", ".trash"]
+
+[server]
+# Mode HTTP (commande « radastra --http »), pour l'accès à distance via un tunnel.
+# Adresse locale uniquement : 127.0.0.1, localhost ou ::1.
+host = "127.0.0.1"
+# Port entre 1024 et 65535.
+port = 8765
+
+[remote]
+# Domaines servis en mode HTTP (accès à distance) ; les autres restent invisibles.
+# Vide par défaut : rien n'est servi tant que tu n'as rien choisi.
+# Le dossier système, la boîte à valider et les dossiers exclus sont refusés.
+# Exemple : domains = ["explorations"]
+domains = []
+# Cloudflare Access : obligatoire pour « radastra --http », qui refuse de démarrer sans.
+# Domaine de ton espace Cloudflare Zero Trust (« Team domain », dans ses réglages).
+team_domain = "mon-espace.cloudflareaccess.com"
+# Identifiant « Application Audience (AUD) Tag » de l'application Access.
+audience = "colle-ici-l-identifiant-aud"
+# Adresse publique du tunnel, sans https:// (par exemple memoire.mon-domaine.com).
+public_host = "memoire.example.com"
+# Plafond de requêtes par minute en mode HTTP (1 à 10000). Une recherche depuis
+# claude.ai coûte environ 5 requêtes ; au-delà, Radastra répond « trop de requêtes ».
+rate_limit = 60
+
+[measure]
+# Mesure des tokens servis (commande « radastra --usage ») : un journal local
+# usage.jsonl à côté de ce fichier, sans aucun contenu de note. false = coupée.
+enabled = true
+# Fenêtre galaxie, « Lu par Claude » : les notes lues depuis 2 heures (chemin,
+# heure, tokens ; jamais leur texte ni les recherches), dans lectures-recentes.json
+# à côté de ce fichier. Les plus anciennes s'effacent seules. false = rien n'est noté.
+recent_reads = true
+
+[lint]
+# Contrôle du coffre (commande « radastra --lint », lecture seule) : une note dont
+# « updated » a plus de ce nombre de jours est signalée comme périmée (1 à 3650).
+# Les notes de type decision ou preference ne se périment jamais.
+stale_days = 90
+
+# Un bloc [[domains]] par domaine : "id" = nom du dossier et valeur du champ "domain".
+# « radastra --lint » signale les dossiers de notes absents de cette liste.
+# Le coffre de départ (src/radastra/starter_vault/fr) contient un seul domaine : explorations.
+[[domains]]
+id = "explorations"
+label = "Explorations"
+color = "#81B29A"
+
+# Autres exemples, à décommenter et adapter :
+# [[domains]]
+# id = "cuisine"
+# label = "Cuisine"
+# color = "#E07A5F"
+#
+# [[domains]]
+# id = "voyages"
+# label = "Voyages"
+# color = "#3D5A80"
+
+# Domaines cloisonnés : le lint signale tout lien entre eux, dans les deux sens.
+# Utile pour séparer un projet anonyme d'un projet lié à ton identité.
+# [[isolation]]
+# domains = ["cuisine", "voyages"]

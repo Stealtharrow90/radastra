@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- E9 : rien ne vient d'Internet. Les styles en ligne sont permis parce que
+     3d-force-graph injecte sa propre petite feuille de style. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Radastra</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="galaxy"></div>
+<div id="status" class="status"></div>
+<aside id="legend" class="panel legend" hidden></aside>
+<div id="card" class="panel card" hidden></div>
+<div class="toolbar">
+  <button id="reads-toggle" type="button" aria-expanded="false" aria-controls="reads" hidden></button>
+  <button id="inbox-toggle" type="button" aria-expanded="false" aria-controls="inbox" hidden></button>
+  <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"></button>
+  <button id="calm" type="button"></button>
+</div>
+<div id="settings" class="panel settings" hidden>
+  <label class="row"><span id="spacing-label"></span><input id="spacing" type="range"></label>
+  <label class="row"><span id="speed-label"></span><input id="speed" type="range"></label>
+  <label class="row"><span id="bright-label"></span><input id="bright" type="range"></label>
+  <label class="row check"><input id="sky-fixed" type="checkbox"><span id="sky-fixed-label"></span></label>
+  <label class="row check"><input id="flat" type="checkbox"><span id="flat-label"></span></label>
+  <label class="row check"><input id="comets" type="checkbox"><span id="comets-label"></span></label>
+  <label class="row"><span id="comet-pace-label"></span><input id="comet-pace" type="range"></label>
+  <label class="row check"><input id="links-shown" type="checkbox"><span id="links-shown-label"></span></label>
+  <label class="row check"><input id="read-marks" type="checkbox"><span id="read-marks-label"></span></label>
+  <label class="row check"><input id="twinkle" type="checkbox"><span id="twinkle-label"></span></label>
+  <label class="row check"><input id="shapes" type="checkbox"><span id="shapes-label"></span></label>
+  <label class="row check"><input id="intro" type="checkbox"><span id="intro-label"></span></label>
+  <label class="row"><span id="date-format-label"></span><select id="date-format"></select></label>
+  <label class="row"><span id="time-format-label"></span><select id="time-format"></select></label>
+  <label class="row"><span id="theme-label"></span><select id="theme"></select></label>
+  <div id="custom-colors" class="custom-colors" hidden></div>
+  <button id="colors-reset" type="button" hidden></button>
+  <button id="tour-again" type="button" hidden></button>
+  <div id="vault-section" class="vault-section" hidden>
+    <span id="vault-section-title" class="title"></span>
+    <button id="vault-choose" type="button" class="main" hidden></button>
+    <button id="example-open" type="button" hidden></button>
+  </div>
+</div>
+<div id="session" class="session" role="status" hidden></div>
+<div id="choose" class="choose" role="alertdialog" aria-modal="true" aria-labelledby="choose-text" hidden></div>
+<div id="tour" class="tour" role="dialog" aria-labelledby="tour-title" hidden></div>
+<div id="inbox" class="panel inbox" hidden></div>
+<div id="reads" class="panel inbox" hidden></div>
+<div id="note" class="panel inbox reader" hidden></div>
+<div id="help" class="help"></div>
+<script src="vendor/3d-force-graph.min.js"></script>
+<script src="vendor/three.core.js"></script>
+<script src="vendor/three-bloom.js"></script>
+<script src="themes.js"></script>
+<script src="bridge.js"></script>
+<script src="dates.js"></script>
+<script src="help.js"></script>
+<script src="session.js"></script>
+<script src="tour.js"></script>
+<script src="inbox.js"></script>
+<script src="reads.js"></script>
+<script src="reader.js"></script>
+<script src="galaxy.js"></script>
+</body>
+</html>
