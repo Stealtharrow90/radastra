@@ -1,0 +1,63 @@
+# Fabrication de l'installateur Windows (Radastra-Setup-<version>.exe) sur une machine
+# Windows de GitHub, à partir du code du dépôt, avec packaging/windows/build.ps1.
+# - Version publiée (release) : l'installateur est joint à cette version.
+# - Lancement à la main (onglet Actions, « Run workflow ») : essai, l'installateur est
+#   seulement gardé comme artefact du workflow, rien n'est publié.
+name: Windows installer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Check that the release tag matches the version in pyproject.toml
+        if: github.event_name == 'release'
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME does not match version $version in pyproject.toml"
+          }
+
+      - name: Install Inno Setup 6 if missing
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          (Get-Item $iscc).VersionInfo.ProductVersion
+
+      - name: Build the two .exe and the installer
+        shell: pwsh
+        run: |
+          uv sync --locked
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+          if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed" }
+
+      - name: Check that the built program starts
+        shell: pwsh
+        run: |
+          packaging\windows\dist\Radastra\radastra.exe --help
+          if ($LASTEXITCODE -ne 0) { throw "radastra.exe --help failed" }
+          Get-FileHash packaging\windows\Output\*.exe -Algorithm SHA256 | Format-List
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: packaging/windows/Output/*.exe
+          if-no-files-found: error
+
+      - name: Attach the installer to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload $env:GITHUB_REF_NAME (Get-Item packaging\windows\Output\*.exe).FullName --clobber
