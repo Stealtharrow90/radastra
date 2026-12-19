@@ -18,7 +18,7 @@ The name comes from the Latin *radix* (root) and *astra* (stars): from the root 
 
 ## Install
 
-**Windows**: download `Radastra-Setup-<version>.exe` from the Releases page and run it. No administrator rights, no Python needed. It adds Radastra to the Start menu and the `radastra` command to the terminal; uninstall it from Settings → Apps (your configuration and your vault are kept). As long as the installer is not code-signed, Windows may show a "Windows protected your PC" warning: "More info" → "Run anyway".
+**Windows**: download `Radastra-Setup-<version>.exe` from the [Releases page](https://github.com/Stealtharrow90/radastra/releases/latest) and run it. No administrator rights, no Python needed. It adds Radastra to the Start menu and the `radastra` command to the terminal; uninstall it from Settings → Apps (your configuration and your vault are kept). As long as the installer is not code-signed, Windows may show a "Windows protected your PC" warning: "More info" → "Run anyway".
 
 **Other systems, or without the installer**: you need [uv](https://docs.astral.sh/uv/getting-started/installation/), the tool that installs Radastra and the Python it needs. In a terminal:
 

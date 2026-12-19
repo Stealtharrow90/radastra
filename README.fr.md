@@ -18,7 +18,7 @@ Le nom vient du latin *radix* (racine) et *astra* (étoiles) : de la racine aux 
 
 ## Installer
 
-**Windows** : téléchargez `Radastra-Setup-<version>.exe` sur la page des versions (Releases) et lancez-le. Ni droits d'administrateur ni Python nécessaires. Il ajoute Radastra au menu Démarrer et la commande `radastra` au terminal ; la désinstallation se fait dans Paramètres → Applications (votre configuration et votre coffre sont gardés). Tant que l'installateur n'est pas signé, Windows peut afficher « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même ».
+**Windows** : téléchargez `Radastra-Setup-<version>.exe` sur la [page des versions (Releases)](https://github.com/Stealtharrow90/radastra/releases/latest) et lancez-le. Ni droits d'administrateur ni Python nécessaires. Il ajoute Radastra au menu Démarrer et la commande `radastra` au terminal ; la désinstallation se fait dans Paramètres → Applications (votre configuration et votre coffre sont gardés). Tant que l'installateur n'est pas signé, Windows peut afficher « Windows a protégé votre ordinateur » : « Informations complémentaires » → « Exécuter quand même ».
 
 **Autres systèmes, ou sans l'installateur** : il faut [uv](https://docs.astral.sh/uv/getting-started/installation/), l'outil qui installe Radastra et le Python dont il a besoin. Dans PowerShell :
 
