@@ -13,6 +13,10 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # Python fourni par uv (dernière version corrective de la série de .python-version),
+      # pas l'ancien Python déjà installé sur la machine de GitHub.
+      UV_PYTHON_PREFERENCE: only-managed
     permissions:
       contents: write
     steps:
@@ -33,8 +37,6 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          (Get-Item $iscc).VersionInfo.ProductVersion
-
       - name: Build the two .exe and the installer
         shell: pwsh
         run: |
