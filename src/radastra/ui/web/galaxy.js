@@ -1978,7 +1978,10 @@
       .linkDirectionalParticleSpeed(cometSpeed)
       .linkDirectionalParticleColor(cometColor)
       .onNodeHover(showCard)
-      .onNodeClick(focusOn)
+      // La bibliothèque passe aussi l'événement de souris : focusOn ne doit recevoir
+      // que l'étoile, sinon l'événement est pris pour une durée de vol et la caméra
+      // part vers une position impossible (écran noir).
+      .onNodeClick(function (node) { focusOn(node); })
       .onBackgroundClick(function () { if (focused || domainFocus) unfocus(); })
       // Après un glisser au clic-molette, la bibliothèque laisse l'étoile tenue
       // là où on l'a lâchée sur un axe déjà tenu : en vue à plat, retour au plan.
