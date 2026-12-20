@@ -1,6 +1,6 @@
 [project]
 name = "radastra"
-version = "0.1.1"
+version = "0.1.2"
 description = "Persistent memory for AI assistants: Obsidian-compatible Markdown notes, a disposable SQLite index and a local MCP server."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
