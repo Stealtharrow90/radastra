@@ -1,0 +1,43 @@
+# Tests automatiques à chaque envoi sur main et à chaque proposition de modification
+# (pull request), sur les machines de GitHub : gratuit pour un dépôt public.
+# - Windows : toute la suite, tests au clic compris (Edge est installé sur la machine).
+# - Linux et macOS : la même suite ; les tests au clic y sont sautés (pas d'Edge), le
+#   reste vérifie que Radastra marche aussi pour les personnes qui l'installent par PyPI.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - name: Run the tests (Windows, click tests required)
+        if: runner.os == 'Windows'
+        env:
+          RADASTRA_REQUIRE_BROWSER: "1"
+        run: uv run pytest -q
+      - name: Run the tests
+        if: runner.os != 'Windows'
+        run: uv run pytest -q

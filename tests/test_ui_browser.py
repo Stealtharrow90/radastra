@@ -18,6 +18,7 @@ from __future__ import annotations
 import functools
 import json
 import math
+import os
 import threading
 import time
 from collections.abc import Iterator
@@ -63,16 +64,21 @@ def server() -> Iterator[str]:
 
 @pytest.fixture(scope="module")
 def browser() -> Iterator[Any]:
-    """Edge sans fenêtre ; test sauté s'il ne démarre pas (navigateur absent)."""
+    """Edge sans fenêtre ; test sauté s'il ne démarre pas (navigateur absent).
+
+    Sur GitHub (RADASTRA_REQUIRE_BROWSER=1, machine Windows), un navigateur absent est
+    une erreur : sinon les tests au clic seraient sautés sans que personne le voie.
+    """
+    stop = pytest.fail if os.environ.get("RADASTRA_REQUIRE_BROWSER") else pytest.skip
     try:
         manager = sync_api.sync_playwright().start()
     except Exception as error:  # pilote de Playwright absent ou cassé
-        pytest.skip(f"Playwright indisponible : {error}")
+        stop(f"Playwright indisponible : {error}")
     try:
         try:
             instance = manager.chromium.launch(channel="msedge", headless=True)
         except Exception as error:
-            pytest.skip(f"Edge indisponible : {error}")
+            stop(f"Edge indisponible : {error}")
         yield instance
         instance.close()
     finally:
