@@ -150,7 +150,9 @@ def diagnose(online: bool = False, probe: Probe = http_status) -> list[Check]:
 
 def report(checks: list[Check]) -> tuple[str, int]:
     """Texte affiché et code de sortie : 1 s'il y a une erreur (I1)."""
-    lines = [t("diag.title"), ""]
+    from radastra import version
+
+    lines = [t("diag.title"), t("diag.version", version=version()), ""]  # I13
     lines += [t(f"diag.status.{check.status}", text=check.text) for check in checks]
     errors = sum(1 for c in checks if c.status == "error")
     warnings = sum(1 for c in checks if c.status == "warn")

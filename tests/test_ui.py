@@ -1596,3 +1596,18 @@ def test_clic_sur_une_etoile_sans_evenement_comme_duree() -> None:
     assert "function focusOn(node, duration) {" in galaxy
     assert ".onNodeClick(focusOn)" not in galaxy
     assert ".onNodeClick(function (node) { focusOn(node); })" in galaxy
+
+
+def test_version_dans_les_donnees(root: Path) -> None:
+    """E57 : la page reçoit la version, affichée en bas des Réglages ; jamais dans la démo."""
+    from radastra import version
+    from radastra.ui.demo import demo_script
+
+    write(root, "cuisine/Pain.md")
+    assert graph.graph_data(config_for(root), TODAY)["version"] == version()
+    assert f'"version": "{version()}"' not in demo_script("fr")
+    web = Path(graph.__file__).parent / "web"
+    assert '<p id="app-version" class="app-version" hidden></p>' in (web / "index.html").read_text(encoding="utf-8")
+    assert '      appVersion.textContent = data && data.version ? "Radastra " + data.version : "";' in (
+        web / "galaxy.js"
+    ).read_text(encoding="utf-8")

@@ -210,3 +210,12 @@ def test_vraie_requete_locale() -> None:
         probe.bind(("127.0.0.1", 0))
         free_port = probe.getsockname()[1]
     assert doctor.http_status("127.0.0.1", free_port, False, 1.0) is None
+
+
+def test_version_sous_le_titre() -> None:
+    """I13 : la deuxième ligne du rapport donne la version."""
+    from radastra import version
+
+    set_language("fr")
+    text, _ = doctor.report([doctor.Check("ok", "x")])
+    assert text.splitlines()[1] == f"Version : {version()}"

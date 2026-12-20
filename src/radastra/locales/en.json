@@ -80,6 +80,7 @@
   "lint.detail.ambiguous": "[[{target}]] matches {count} files",
   "lint.detail.isolation": "link to {target}",
   "lint.detail.domain": "domain: {domain}, folder {folder}",
+  "diag.version": "Version: {version}",
   "diag.title": "Radastra diagnostic",
   "diag.status.ok": "  [OK] {text}",
   "diag.status.warn": "  [!]  {text}",

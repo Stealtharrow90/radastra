@@ -895,3 +895,10 @@ def test_navigateur_echap_ferme_les_reglages(galaxy: Galaxy) -> None:
     expect(page.locator("#settings")).to_be_hidden()
     expect(page.locator("#settings-toggle")).to_have_attribute("aria-expanded", "false")
     galaxy.check()
+
+
+def test_navigateur_pas_de_version_dans_la_demo(galaxy: Galaxy) -> None:
+    """E57 : la démo n'affiche pas de version en bas des Réglages."""
+    galaxy.page.locator("#settings-toggle").click()
+    assert galaxy.page.locator("#app-version").count() == 0
+    galaxy.check()

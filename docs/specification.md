@@ -318,6 +318,7 @@ Réglages : `[lint] stale_days` (90 par défaut), `[[domains]] id` (les domaines
 | I10 | Contenu du rapport | Des chemins et des réglages publics (domaines, adresses) ; jamais l'identifiant `audience`, ni contenu de note | Décision Radastra |
 | I11 | `radastra --version` | Affiche `radastra <version>` (version du paquet installé, aussi dans l'application Windows), puis s'arrête ; « ? » si la version est introuvable | Observé (essai du 2026-12-20) |
 | I12 | `--diagnostic`, `--usage` ou `--lint` dont la sortie est redirigée vers un fichier ou un autre programme | Jamais de trace d'erreur Python : un caractère que la sortie ne sait pas écrire (par exemple « ≈ » en cp1252) devient « ? » | Observé (bug corrigé le 2026-12-20) |
+| I13 | Version | Deuxième ligne du rapport : « Version : <version> » (même source que `radastra --version`, I11) | Observé (essai du 2026-12-20) |
 
 
 ## 21. Index en mémoire, recherche et voisins
@@ -402,6 +403,7 @@ Réglages : `[lint] stale_days` (90 par défaut), `[[domains]] id` (les domaines
 | E55 | Visite et réglages de la personne | La visite ne décrit jamais ce que l'écran ne montre pas. Thème « Contrastées » ou « Personnalisées » (la couleur dit le domaine) : l'étape de l'âge explique comment voir l'âge (« Réaliste » dans les Réglages). Scintillement coupé dans les Réglages : l'étape des notes de Claude le dit et indique la case à cocher. Les étapes sont recalculées à chaque lancement de la visite | Décision 32 |
 | E25 | Notes de Claude | Case cochée par défaut : le halo des notes dont l'auteur est `claude` respire doucement, chacune à son rythme ; la légende l'explique (« ✦ scintille : écrite par Claude ») et la fiche donne toujours l'auteur. Arrêté en mode calme et quand le système demande moins d'animations | Demande de l'utilisateur |
 | E56 | Recul à la molette | La molette ne recule pas au-delà de deux fois la distance de la vue d'ensemble (E19) : la galaxie ne devient jamais un point perdu dans le ciel. La limite est levée pendant les vols de caméra (l'ouverture en vol part de plus loin, E29) | Observé (essai au clic du 2026-12-20) |
+| E57 | Version dans la fenêtre | En bas des Réglages, une ligne discrète « Radastra <version> » (I11), pour la donner en signalant un bug. Absente de la page de démonstration | Décision Radastra (2026-12-20) |
 
 ---
 

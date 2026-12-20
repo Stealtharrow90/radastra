@@ -1925,6 +1925,12 @@
     showColorPickers();
     var toggle = document.getElementById("settings-toggle");
     toggle.textContent = texts.settings;
+    // Version du programme en bas des Réglages (E57), pour signaler un bug ; absente de la démo.
+    var appVersion = document.getElementById("app-version"); // absent de demo.html
+    if (appVersion) {
+      appVersion.textContent = data && data.version ? "Radastra " + data.version : "";
+      appVersion.hidden = !(data && data.version);
+    }
   }
 
   function toggleSettings() {

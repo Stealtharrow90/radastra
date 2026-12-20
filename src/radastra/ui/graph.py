@@ -7,6 +7,7 @@ seulement de quoi dessiner et remplir la fiche au survol.
 from dataclasses import replace
 from datetime import date
 
+from radastra import version
 from radastra.config import Config
 from radastra.i18n import t
 from radastra.index import get_index
@@ -89,4 +90,5 @@ def graph_data(config: Config, today: date | None = None) -> dict:
         "texts": {key: t(f"ui.{key}") for key in TEXT_KEYS},
         # Format régional de Windows (E44, E45) : la page en a besoin pour « Automatique ».
         "formats": regional_formats(),
+        "version": version(),  # bas des Réglages (E57)
     }

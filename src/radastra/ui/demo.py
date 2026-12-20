@@ -39,6 +39,7 @@ def demo_data(language: str = "fr", root: Path = EXAMPLE_ROOT) -> dict:
     set_language(language)
     config = example_config(language, root)
     data = graph_data(config, reference_date(root))
+    data.pop("version", None)  # E57 : demo-data.js reste le même d'une version à l'autre
     data["formats"] = {"date": None, "time": None, "am": None, "pm": None}  # la démo suit la langue (E44)
     data["bodies"] = {node["id"]: note_text(config, node["id"])["body"] for node in data["nodes"]}
     data["inbox"] = pending_proposals(config)

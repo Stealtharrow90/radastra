@@ -80,6 +80,7 @@
   "lint.detail.ambiguous": "[[{target}]] vise {count} fichiers",
   "lint.detail.isolation": "lien vers {target}",
   "lint.detail.domain": "domain: {domain}, dossier {folder}",
+  "diag.version": "Version : {version}",
   "diag.title": "Diagnostic de Radastra",
   "diag.status.ok": "  [OK] {text}",
   "diag.status.warn": "  [!]  {text}",

@@ -72,6 +72,8 @@ html, body {
 .custom-colors { display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow: auto; }
 .custom-colors[hidden], .settings > button[hidden] { display: none; }
 /* Rubrique « Coffre » : séparée du reste par un trait, boutons alignés à droite. */
+.app-version { margin: 6px 0 0; color: var(--muted); font-size: 11px; text-align: right; }
+.app-version[hidden] { display: none; }
 .vault-section { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 .vault-section[hidden], .vault-section button[hidden] { display: none; }
 .vault-section .title { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
