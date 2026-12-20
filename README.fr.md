@@ -102,6 +102,19 @@ Conventions du code : [`CLAUDE.md`](https://github.com/Stealtharrow90/radastra/b
 
 Radastra est écrit avec l'aide de Claude Code (Anthropic).
 
+## Politique de signature du code (Code signing policy)
+
+*État : candidature auprès de SignPath Foundation en cours. Tant qu'elle n'est pas acceptée, l'installateur et les programmes Windows ne sont pas signés.*
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (signature du code gratuite fournie par SignPath.io, certificat de SignPath Foundation).
+
+- Auteurs et relecteurs : [Stealtharrow90](https://github.com/Stealtharrow90)
+- Approbateurs : [Stealtharrow90](https://github.com/Stealtharrow90)
+
+Seuls les programmes fabriqués à partir de ce dépôt sont signés : `radastra.exe`, `radastra-ui.exe` et l'installateur. GitHub Actions les fabrique à partir du code source ([`windows.yml`](https://github.com/Stealtharrow90/radastra/blob/HEAD/.github/workflows/windows.yml)), et chaque version est approuvée à la main avant d'être signée. Les fichiers d'autres projets inclus dans l'installateur (Python, ses bibliothèques, fichiers d'exécution de Windows) gardent leur propre signature, ou n'en ont pas.
+
+Vie privée : ce programme ne transmet aucune information à d'autres systèmes en réseau, sauf si l'utilisateur, ou la personne qui l'installe ou l'utilise, le demande expressément. Dans Radastra, cela n'arrive que si vous mettez en place l'accès à distance (Cloudflare) ou lancez `radastra --diagnostic --online`.
+
 ## Soutenir
 
 Radastra est gratuit et le restera. S'il vous est utile, vous pouvez soutenir son développement sur [GitHub Sponsors](https://github.com/sponsors/Stealtharrow90).
