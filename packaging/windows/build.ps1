@@ -14,6 +14,9 @@ $version = (Select-String -Path "pyproject.toml" -Pattern '^version = "(.+)"').M
 $parts = ($version.Split(".") + @("0", "0", "0", "0"))[0..3] -join ", "
 $info = Get-Content (Join-Path $here "version_info.txt") -Raw -Encoding utf8
 $info = $info -replace "\(\d+, \d+, \d+, \d+\)", "($parts)" -replace "'\d+\.\d+\.\d+'", "'$version'"
+# La version du paquet installé (radastra --version) doit être celle de pyproject.toml.
+$installed = (uv run python -c "import importlib.metadata as m; print(m.version('radastra'))").Trim()
+if ($installed -ne $version) { throw "Paquet installé en $installed, pyproject.toml en $version : lancer uv sync" }
 $build = Join-Path $here "build"
 New-Item -ItemType Directory -Force $build | Out-Null
 [IO.File]::WriteAllText((Join-Path $build "version_info.txt"), $info)
