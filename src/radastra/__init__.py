@@ -4,6 +4,28 @@ import argparse
 import sys
 
 
+def version() -> str:
+    """Numéro de version du paquet installé (I11) ; « ? » si ses métadonnées manquent."""
+    from importlib.metadata import PackageNotFoundError, version as package_version
+
+    try:
+        return package_version("radastra")
+    except PackageNotFoundError:
+        return "?"
+
+
+def _text_output() -> None:
+    """Commandes texte (I12) : un caractère que la sortie ne sait pas écrire devient « ? ».
+
+    Sortie redirigée vers un fichier ou un autre programme : Windows prend souvent
+    l'ancien jeu de caractères (cp1252), sans « ≈ » ; sans ce garde-fou, le rapport
+    s'arrêtait sur une trace d'erreur Python.
+    """
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(errors="replace")
+
+
 def main() -> None:
     """Point d'entrée de la commande `radastra`.
 
@@ -30,7 +52,10 @@ def main() -> None:
     parser.add_argument("--diagnostic", action="store_true", help="check the installation, then exit")
     parser.add_argument("--online", action="store_true", help="with --diagnostic: also check the public address")
     parser.add_argument("--ui", action="store_true", help="open the galaxy window (read-only)")
+    parser.add_argument("--version", action="version", version=f"radastra {version()}")
     args = parser.parse_args()
+    if args.diagnostic or args.usage or args.lint:
+        _text_output()
 
     if args.diagnostic:
         # Avant load_config : une configuration absente est un résultat du diagnostic (I2).

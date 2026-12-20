@@ -316,6 +316,8 @@ Réglages : `[lint] stale_days` (90 par défaut), `[[domains]] id` (les domaines
 | I8 | Journal de mesure | Mesure coupée : OK. Fichier présent et modifiable : OK, avec sa taille. Présent mais en lecture seule : attention. Absent : OK, il sera créé au premier appel | Décision Radastra |
 | I9 | `--online` en plus | Requête vers `https://<public_host>/mcp`, sans suivre de redirection, 5 secondes au plus. 401 ou 403 : OK, Cloudflare Access protège. 200 : erreur. Autre code ou pas de réponse : attention. `public_host` vide : attention. Sans `--online`, aucune requête ne sort du PC | Décision Radastra |
 | I10 | Contenu du rapport | Des chemins et des réglages publics (domaines, adresses) ; jamais l'identifiant `audience`, ni contenu de note | Décision Radastra |
+| I11 | `radastra --version` | Affiche `radastra <version>` (version du paquet installé, aussi dans l'application Windows), puis s'arrête ; « ? » si la version est introuvable | Observé (essai du 2026-12-20) |
+| I12 | `--diagnostic`, `--usage` ou `--lint` dont la sortie est redirigée vers un fichier ou un autre programme | Jamais de trace d'erreur Python : un caractère que la sortie ne sait pas écrire (par exemple « ≈ » en cp1252) devient « ? » | Observé (bug corrigé le 2026-12-20) |
 
 
 ## 21. Index en mémoire, recherche et voisins

@@ -102,3 +102,32 @@ def test_http_sans_jeton_refuse(tmp_path: Path) -> None:
     finally:
         process.terminate()
         process.wait(timeout=10)
+
+
+def test_version_affichee() -> None:
+    """I11 : radastra --version."""
+    from importlib.metadata import version
+
+    done = subprocess.run(
+        [sys.executable, "-c", "import radastra; radastra.main()", "--version"],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert done.returncode == 0
+    assert done.stdout.strip() == f"radastra {version('radastra')}"
+
+
+def test_sortie_texte_sans_utf8(tmp_path: Path) -> None:
+    """I12 : --usage redirigé en cp1252 ne s'arrête pas sur « ≈ »."""
+    vault = tmp_path / "coffre"
+    (vault / "notes").mkdir(parents=True)
+    (vault / "notes" / "a.md").write_text("# A\n\nTexte.\n", encoding="utf-8")
+    config = tmp_path / "config.toml"
+    config.write_text(f'[vault]\npath = "{vault.as_posix()}"\n', encoding="utf-8")
+    env = dict(os.environ, RADASTRA_CONFIG=str(config), PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+    for option in ("--usage", "--lint", "--diagnostic"):
+        done = subprocess.run(
+            [sys.executable, "-c", "import radastra; radastra.main()", option],
+            capture_output=True, env=env, timeout=60,
+        )
+        assert b"Traceback" not in done.stderr, done.stderr.decode("cp1252", "replace")
+        assert done.stdout, option

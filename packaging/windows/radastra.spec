@@ -10,7 +10,7 @@
 
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 HERE = Path(SPECPATH)
 ICON = str(HERE / "radastra.ico")
@@ -18,7 +18,7 @@ ICON = str(HERE / "radastra.ico")
 # Radastra importe ses modules au moment où une commande en a besoin :
 # PyInstaller ne les verrait pas tous en lisant le code.
 hidden = collect_submodules("radastra") + collect_submodules("uvicorn")
-datas = collect_data_files("radastra")
+datas = collect_data_files("radastra") + copy_metadata("radastra")  # radastra --version (I11)
 
 
 def analysis(script: str) -> Analysis:
