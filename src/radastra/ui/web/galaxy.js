@@ -1478,6 +1478,9 @@
     }
     if (framed) return;
     framed = true;
+    // Étoile ou domaine choisi pendant que les étoiles se posaient : on ne l'abandonne
+    // pas pour la vue d'ensemble (E17).
+    if (focused || domainFocus) return;
     frame(flight(900));
   }
   var releasing = false;

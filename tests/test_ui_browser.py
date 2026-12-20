@@ -33,7 +33,9 @@ expect = sync_api.expect
 
 WEB_DIR = Path(__file__).resolve().parents[1] / "src" / "radastra" / "ui" / "web"
 VIEWPORT = {"width": 1280, "height": 800}
-FLIGHT_WAIT_MS = 6000  # un vol de caméra dure 1,2 s (FLIGHT_MS) ; marge pour un PC lent
+# Sur GitHub (CI=true), la galaxie est dessinée sans carte graphique : tout est plus lent.
+SLOW = 3 if os.environ.get("CI") else 1
+FLIGHT_WAIT_MS = 6000 * SLOW  # un vol de caméra dure 1,2 s (FLIGHT_MS) ; marge pour un PC lent
 # Avertissement connu, sans conséquence : 3d-force-graph embarque sa propre copie de Three.js.
 IGNORED_CONSOLE = ("Multiple instances of Three.js",)
 
@@ -62,7 +64,7 @@ def server() -> Iterator[str]:
         httpd.server_close()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture  # un navigateur neuf par test : sans carte graphique, il ralentit au fil des pages
 def browser() -> Iterator[Any]:
     """Edge sans fenêtre ; test sauté s'il ne démarre pas (navigateur absent).
 
@@ -307,6 +309,7 @@ def _open(browser: Any, server: str, intro: bool = False, demo_data: str | None 
     if not intro:
         context.add_init_script("try { localStorage.setItem('radastra.intro', 'false'); } catch (e) {}")
     page = context.new_page()
+    page.set_default_timeout(30000 * SLOW)
     if demo_data is not None:
         page.route(
             "**/demo-data.js",
@@ -316,7 +319,7 @@ def _open(browser: Any, server: str, intro: bool = False, demo_data: str | None 
     page.goto(f"{server}/demo.html")
     page.wait_for_function(
         "() => window.RADASTRA_DEBUG && window.RADASTRA_DEBUG.graph.graphData().nodes.length > 0",
-        timeout=15000,
+        timeout=15000 * SLOW,
     )
     # Les étoiles sont posées et projetées à l'écran : leurs positions sont des nombres.
     page.wait_for_function(
@@ -908,3 +911,20 @@ def test_navigateur_pas_de_version_dans_la_demo(galaxy: Galaxy) -> None:
     galaxy.page.locator("#settings-toggle").click()
     assert galaxy.page.locator("#app-version").count() == 0
     galaxy.check()
+
+
+def test_navigateur_etoile_choisie_pendant_que_les_etoiles_se_posent(galaxy: Galaxy) -> None:
+    """E17 : un clic juste après le changement de vue n'est pas annulé par le recadrage."""
+    galaxy.calm()
+    page = galaxy.page
+    page.locator("#settings-toggle").click()
+    page.locator("#flat").check()
+    page.locator("#settings-toggle").click()
+    page.wait_for_timeout(1500 * SLOW)  # fin du basculement, les étoiles bougent encore
+    node_id = galaxy.click_star()
+    galaxy.wait_focused(node_id)
+    page.wait_for_timeout(6000 * SLOW)  # les étoiles ont eu le temps de se poser
+    galaxy.wait_still()
+    galaxy.check()
+    expected = galaxy.focus_distance(node_id)
+    assert galaxy.star_distance(node_id) < 1.5 * expected, "la caméra a quitté l'étoile choisie"
