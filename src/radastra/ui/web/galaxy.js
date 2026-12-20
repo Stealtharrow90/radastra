@@ -15,6 +15,10 @@
   var sky = null; // ciel : nébuleuses et étoiles lointaines (E13)
   var flying = false; // un déplacement de caméra est en cours : la rotation attend
   var framed = false; // la vue d'ensemble est cadrée une fois que les étoiles sont posées
+  // Recul maximal à la molette (E56) : deux fois la distance de la vue d'ensemble,
+  // pour ne jamais perdre la galaxie de vue. Levé pendant les vols (l'ouverture part de plus loin).
+  var ZOOM_OUT_MAX = 2;
+  var zoomLimit = Infinity;
   var hub = null; // étoile qui relie le plus de domaines : cœur de la galaxie (E19)
   var focused = null; // étoile choisie d'un clic : la caméra la suit (E12)
   var domainFocus = null; // domaine choisi dans la légende, { id } : la caméra le suit (E33)
@@ -1448,6 +1452,8 @@
       spinAngle += (flat ? SPIN_MAX_FLAT : SPIN_MAX_3D) * currentSpeed() * (elapsed / 16.7);
     }
     if (graph) {
+      var controls = graph.controls();
+      if (controls) controls.maxDistance = flying ? Infinity : zoomLimit; // E56
       followFocus();
       if (lastAlpha < SETTLED_ALPHA) settled();
     }
@@ -1659,6 +1665,7 @@
     var half = (camera.fov * Math.PI) / 360; // demi-angle vertical
     var halfWide = Math.atan(Math.tan(half) * camera.aspect); // demi-angle horizontal
     var distance = (reach / Math.sin(Math.min(half, halfWide))) * 1.08 + 20;
+    if (isFinite(distance) && distance > 0) zoomLimit = distance * ZOOM_OUT_MAX; // E56
     var dx = cam.x - p.x, dy = cam.y - p.y, dz = cam.z - p.z;
     var length = Math.hypot(dx, dy, dz);
     if (length < 1e-6) { dx = 0; dy = 0; dz = 1; length = 1; }
@@ -1670,9 +1677,13 @@
 
   // Direction de la caméra pour la vue à plat : même azimut, vue plongeante (E17).
   function tiltCamera(duration) {
-    var p = pivot(), cam = graph.cameraPosition();
-    var dx = cam.x - p.x, dy = cam.y - p.y, dz = cam.z - p.z;
+    var from = pivot(), cam = graph.cameraPosition();
+    var dx = cam.x - from.x, dy = cam.y - from.y, dz = cam.z - from.z;
     var distance = Math.hypot(dx, dy, dz) || 400;
+    // Étoile choisie : la caméra vise la place de l'étoile dans la nouvelle vue, pas
+    // celle qu'elle quitte (sinon elle regarde le vide : écran noir, E17).
+    var place = focused ? targetOf(focused.id, focused.domain) : null;
+    var p = place && isFinite(place.x) && isFinite(place.y) && isFinite(place.z) ? place : from;
     var azimuth = Math.atan2(dx, dz);
     var elevation = flat ? FLAT_ELEVATION : 0.15;
     flying = true;
@@ -2030,6 +2041,15 @@
 
   document.getElementById("calm").addEventListener("click", function () { setCalm(!calm); });
   document.getElementById("settings-toggle").addEventListener("click", toggleSettings);
+  // Échap ferme les Réglages, comme les autres panneaux (E47) ; la visite garde sa propre touche.
+  document.addEventListener("keydown", function (event) {
+    var panel = document.getElementById("settings");
+    if (event.key !== "Escape" || panel.hidden) return;
+    var tour = document.getElementById("tour");
+    if (tour && !tour.hidden) return;
+    toggleSettings();
+    document.getElementById("settings-toggle").focus();
+  });
   document.getElementById("spacing").addEventListener("input", function (event) { setSpacing(event.target.value); });
   document.getElementById("speed").addEventListener("input", function (event) { setSpeed(event.target.value); });
   document.getElementById("bright").addEventListener("input", function (event) { setBright(event.target.value); });

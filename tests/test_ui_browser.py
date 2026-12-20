@@ -1,0 +1,897 @@
+"""Tests de bout en bout de la fenêtre, dans un vrai navigateur (section 22).
+
+La page de démonstration (`demo.html`, coffre d'exemple de `demo-data.js`) charge le
+vrai code de la fenêtre (galaxy.js, reader.js, inbox.js, reads.js, tour.js…). Ces tests
+la pilotent avec Playwright et Edge, par de vrais gestes de souris et de clavier : ils
+attrapent ce qu'un utilisateur verrait en cliquant (écran noir, panneau qui ne s'ouvre
+pas, erreur JavaScript), ce que les tests qui lisent le texte des .js ne voient pas.
+
+`window.RADASTRA_DEBUG` (démo seulement) sert à LIRE l'état (caméra, étoile choisie) et
+à trouver où une étoile est dessinée à l'écran ; les actions passent toujours par la
+souris ou le clavier.
+
+Sans Playwright ou sans Edge (autre machine, GitHub), les tests sont sautés.
+"""
+
+from __future__ import annotations
+
+import functools
+import json
+import math
+import threading
+import time
+from collections.abc import Iterator
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+sync_api = pytest.importorskip("playwright.sync_api")
+expect = sync_api.expect
+
+WEB_DIR = Path(__file__).resolve().parents[1] / "src" / "radastra" / "ui" / "web"
+VIEWPORT = {"width": 1280, "height": 800}
+FLIGHT_WAIT_MS = 6000  # un vol de caméra dure 1,2 s (FLIGHT_MS) ; marge pour un PC lent
+# Avertissement connu, sans conséquence : 3d-force-graph embarque sa propre copie de Three.js.
+IGNORED_CONSOLE = ("Multiple instances of Three.js",)
+
+
+# --- Serveur et navigateur -------------------------------------------------------------------
+
+
+class _QuietHandler(SimpleHTTPRequestHandler):
+    """Sert le dossier de la page sans écrire chaque requête dans la console."""
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - signature imposée
+        pass
+
+
+@pytest.fixture(scope="module")
+def server() -> Iterator[str]:
+    """Petit serveur HTTP local (une adresse file:// ne charge pas les scripts)."""
+    handler = functools.partial(_QuietHandler, directory=str(WEB_DIR))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+@pytest.fixture(scope="module")
+def browser() -> Iterator[Any]:
+    """Edge sans fenêtre ; test sauté s'il ne démarre pas (navigateur absent)."""
+    try:
+        manager = sync_api.sync_playwright().start()
+    except Exception as error:  # pilote de Playwright absent ou cassé
+        pytest.skip(f"Playwright indisponible : {error}")
+    try:
+        try:
+            instance = manager.chromium.launch(channel="msedge", headless=True)
+        except Exception as error:
+            pytest.skip(f"Edge indisponible : {error}")
+        yield instance
+        instance.close()
+    finally:
+        manager.stop()
+
+
+class Galaxy:
+    """Une page de démonstration ouverte, avec les erreurs JavaScript relevées."""
+
+    def __init__(self, page: Any) -> None:
+        self.page = page
+        self.errors: list[str] = []
+        page.on("pageerror", lambda error: self.errors.append(f"pageerror : {error}"))
+        page.on("console", self._console)
+        page.on("response", self._response)
+
+    def _response(self, response: Any) -> None:
+        # L'icône d'onglet n'existe pas dans la page : le navigateur la demande quand même.
+        if response.status >= 400 and not response.url.endswith("/favicon.ico"):
+            self.errors.append(f"fichier introuvable ({response.status}) : {response.url}")
+
+    def _console(self, message: Any) -> None:
+        if message.type != "error":
+            return
+        if any(text in message.text for text in IGNORED_CONSOLE):
+            return
+        if message.text.startswith("Failed to load resource"):  # relevé avec son adresse par _response
+            return
+        self.errors.append(f"console : {message.text}")
+
+    # --- Lecture de l'état (jamais d'action) ---
+
+    def state(self) -> dict[str, Any]:
+        """Caméra, cible des contrôles, étoile et domaine choisis, angle de rotation."""
+        return self.page.evaluate(
+            """() => {
+              const d = window.RADASTRA_DEBUG, g = d.graph;
+              const c = g.camera().position, t = g.controls().target;
+              const f = d.focused(), dom = d.domainFocus();
+              return { cam: [c.x, c.y, c.z], target: [t.x, t.y, t.z],
+                       focused: f ? f.id : null, domain: dom ? dom.id : null, angle: d.angle() };
+            }"""
+        )
+
+    def star_distance(self, node_id: str) -> float:
+        """Distance entre la caméra et une étoile."""
+        return self.page.evaluate(
+            """(id) => {
+              const g = window.RADASTRA_DEBUG.graph, n = g.graphData().nodes.find((m) => m.id === id);
+              const c = g.camera().position;
+              return Math.hypot(c.x - n.x, c.y - n.y, c.z - n.z);
+            }""",
+            node_id,
+        )
+
+    def focus_distance(self, node_id: str) -> float:
+        """Recul attendu devant une étoile choisie : FOCUS_DISTANCE + 4 rayons (galaxy.js, focusOn)."""
+        links = self.page.evaluate(
+            "(id) => window.RADASTRA_DEBUG.graph.graphData().nodes.find((n) => n.id === id).links", node_id
+        )
+        return 140 + 4 * 4 * (2 + links * 0.8) ** (1 / 3)
+
+    def title_of(self, node_id: str) -> str:
+        return self.page.evaluate(
+            "(id) => window.RADASTRA_DEBUG.graph.graphData().nodes.find((n) => n.id === id).title",
+            node_id,
+        )
+
+    def check(self) -> dict[str, Any]:
+        """Garde-fous communs après chaque action : caméra finie, aucune erreur JavaScript."""
+        state = self.state()
+        assert all(math.isfinite(v) for v in state["cam"]), f"caméra impossible : {state['cam']}"
+        assert all(math.isfinite(v) for v in state["target"]), f"cible impossible : {state['target']}"
+        assert not self.errors, "erreurs JavaScript :\n" + "\n".join(self.errors)
+        return state
+
+    # --- Attentes ---
+
+    def wait_still(self) -> None:
+        """Attend que la caméra ne bouge plus (fin d'un vol), sans pause fixe au-delà de 250 ms."""
+        deadline = time.monotonic() + FLIGHT_WAIT_MS / 1000
+        before = self.state()["cam"]
+        while time.monotonic() < deadline:
+            self.page.wait_for_timeout(250)
+            now = self.state()["cam"]
+            # Caméra NaN : on rend la main tout de suite, check() dira pourquoi.
+            if not all(math.isfinite(v) for v in now) or math.dist(now, before) < 0.5:
+                return
+            before = now
+        raise AssertionError("la caméra bouge encore après le délai d'un vol")
+
+    def wait_focused(self, node_id: str | None) -> None:
+        """Attend que l'étoile choisie soit `node_id` (None : aucune)."""
+        try:
+            self.page.wait_for_function(
+                "(id) => { const f = window.RADASTRA_DEBUG.focused(); return (f ? f.id : null) === id; }",
+                arg=node_id,
+                timeout=FLIGHT_WAIT_MS,
+            )
+        except sync_api.TimeoutError as error:
+            state = self.state()
+            raise AssertionError(
+                f"étoile choisie {state['focused']!r} au lieu de {node_id!r} ; "
+                f"note ouverte : {self.page.locator('#note').is_visible()}"
+            ) from error
+
+    # --- Gestes de souris ---
+
+    def visible_stars(self) -> list[dict[str, Any]]:
+        """Étoiles dessinées dans la zone libre de l'écran, les plus isolées d'abord.
+
+        La zone libre évite la légende (à gauche), la barre et les panneaux (à droite)
+        et la ligne d'aide (en bas). Une étoile isolée ne risque pas d'être cachée par
+        une voisine.
+        """
+        return self.page.evaluate(
+            """() => {
+              const g = window.RADASTRA_DEBUG.graph, W = innerWidth, H = innerHeight;
+              const cam = g.camera(), dir = cam.getWorldDirection(new cam.position.constructor());
+              const pts = g.graphData().nodes.map((n) => {
+                const s = g.graph2ScreenCoords(n.x, n.y, n.z);
+                const ahead = (n.x - cam.position.x) * dir.x + (n.y - cam.position.y) * dir.y
+                  + (n.z - cam.position.z) * dir.z;
+                return { id: n.id, title: n.title, x: s.x, y: s.y, ahead: ahead };
+              });
+              const left = 260, right = W - 500, top = 90, bottom = H - 70;
+              const free = pts.filter((p) => p.ahead > 0 && p.x > left && p.x < right && p.y > top && p.y < bottom);
+              free.forEach((p) => {
+                p.gap = Math.min(...pts.filter((q) => q !== p).map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
+              });
+              return free.sort((a, b) => b.gap - a.gap);
+            }"""
+        )
+
+    def screen_of(self, node_id: str) -> tuple[float, float]:
+        point = self.page.evaluate(
+            """(id) => {
+              const g = window.RADASTRA_DEBUG.graph, n = g.graphData().nodes.find((m) => m.id === id);
+              const s = g.graph2ScreenCoords(n.x, n.y, n.z);
+              return [s.x, s.y];
+            }""",
+            node_id,
+        )
+        return point[0], point[1]
+
+    def hover_star(self, exclude: tuple[str, ...] = ()) -> str:
+        """Pose la souris sur une étoile jusqu'à voir sa fiche ; rend son identifiant.
+
+        La position est recalculée juste avant chaque mouvement (la galaxie tourne).
+        On garde l'étoile dont la fiche montre le titre : c'est bien elle que la
+        bibliothèque voit sous la souris.
+        """
+        card = self.page.locator("#card")
+        for star in [s for s in self.visible_stars() if s["id"] not in exclude][:8]:
+            for _ in range(3):
+                x, y = self.screen_of(star["id"])
+                self.page.mouse.move(x, y, steps=2)
+                try:
+                    expect(card).to_be_visible(timeout=600)
+                except AssertionError:
+                    continue
+                if card.locator("h3").inner_text().startswith(star["title"]):
+                    return star["id"]
+        raise AssertionError("aucune étoile n'a montré sa fiche sous la souris")
+
+    def click_star(self, exclude: tuple[str, ...] = ()) -> str:
+        """Clic souris réel sur une étoile (survol, puis clic au même endroit)."""
+        node_id = self.hover_star(exclude)
+        self.click_on(node_id)
+        return node_id
+
+    def click_on(self, node_id: str) -> None:
+        """Clic souris sur une étoile donnée, une fois sa fiche montrée sous la souris."""
+        card, title = self.page.locator("#card"), self.title_of(node_id)
+        for attempt in range(4):
+            x, y = self.screen_of(node_id)
+            self.page.mouse.move(x + 6 - 2 * attempt, y + 6, steps=1)  # un vrai déplacement
+            self.page.mouse.move(x, y, steps=2)
+            try:
+                expect(card).to_be_visible(timeout=800)
+            except AssertionError:
+                continue
+            if card.locator("h3").inner_text().startswith(title):
+                self.page.mouse.click(x, y)
+                return
+        raise AssertionError(f"l'étoile « {title} » ne montre pas sa fiche sous la souris")
+
+    def click_void(self) -> None:
+        """Clic dans le vide : un coin du ciel sans étoile."""
+        for x, y in ((300, VIEWPORT["height"] - 90), (VIEWPORT["width"] - 520, 100), (300, 100)):
+            free = self.page.evaluate(
+                """([x, y]) => {
+                  const g = window.RADASTRA_DEBUG.graph;
+                  return g.graphData().nodes.every((n) => {
+                    const s = g.graph2ScreenCoords(n.x, n.y, n.z);
+                    return Math.hypot(s.x - x, s.y - y) > 40;
+                  });
+                }""",
+                [x, y],
+            )
+            if free:
+                self.page.mouse.move(x, y, steps=3)
+                expect(self.page.locator("#card")).to_be_hidden()
+                # La bibliothèque cherche l'objet sous la souris à l'image suivante, et pas à
+                # chaque mouvement : on lui laisse quelques images, comme le ferait une main.
+                self.page.wait_for_timeout(150)
+                self.page.mouse.click(x, y)
+                return
+        raise AssertionError("aucun coin vide pour cliquer dans le vide")
+
+    def calm(self) -> None:
+        """Mode calme par son bouton : la galaxie s'arrête de tourner."""
+        button = self.page.locator("#calm")
+        if button.get_attribute("aria-pressed") != "true":
+            button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+
+
+def _open(browser: Any, server: str, intro: bool = False, demo_data: str | None = None) -> Galaxy:
+    """Ouvre la démo dans un contexte neuf (localStorage vide) et attend les étoiles.
+
+    Sans `intro`, l'ouverture en vol (3,8 s) est coupée comme le ferait la case des
+    Réglages : les tests restent rapides. `demo_data` remplace demo-data.js (autre langue).
+    """
+    context = browser.new_context(viewport=VIEWPORT)
+    if not intro:
+        context.add_init_script("try { localStorage.setItem('radastra.intro', 'false'); } catch (e) {}")
+    page = context.new_page()
+    if demo_data is not None:
+        page.route(
+            "**/demo-data.js",
+            lambda route: route.fulfill(body=demo_data, content_type="application/javascript; charset=utf-8"),
+        )
+    galaxy = Galaxy(page)
+    page.goto(f"{server}/demo.html")
+    page.wait_for_function(
+        "() => window.RADASTRA_DEBUG && window.RADASTRA_DEBUG.graph.graphData().nodes.length > 0",
+        timeout=15000,
+    )
+    # Les étoiles sont posées et projetées à l'écran : leurs positions sont des nombres.
+    page.wait_for_function(
+        """() => window.RADASTRA_DEBUG.graph.graphData().nodes.every(
+             (n) => Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z))"""
+    )
+    galaxy.wait_still()
+    return galaxy
+
+
+@pytest.fixture
+def galaxy(browser: Any, server: str) -> Iterator[Galaxy]:
+    """Page de démonstration propre, sans ouverture en vol."""
+    opened = _open(browser, server)
+    yield opened
+    opened.page.context.close()
+
+
+def _expect_reader(galaxy: Galaxy, node_id: str) -> None:
+    """Le panneau de lecture montre la note de cette étoile."""
+    note = galaxy.page.locator("#note")
+    expect(note).to_be_visible()
+    expect(note.locator("h3")).to_have_text(galaxy.title_of(node_id))
+
+
+def _click_and_check(galaxy: Galaxy, exclude: tuple[str, ...] = ()) -> str:
+    """Clic sur une étoile : note ouverte, étoile choisie, caméra finie et plus proche."""
+    galaxy.check()
+    node_id = galaxy.hover_star(exclude)
+    before = galaxy.star_distance(node_id)  # avant le clic
+    galaxy.click_on(node_id)
+    galaxy.wait_focused(node_id)
+    _expect_reader(galaxy, node_id)
+    galaxy.wait_still()
+    galaxy.check()
+    after = galaxy.star_distance(node_id)
+    expected = galaxy.focus_distance(node_id)
+    # La caméra se pose à son recul habituel devant l'étoile (FOCUS_DISTANCE + 4 rayons).
+    assert abs(after - expected) < 0.15 * expected, f"recul {after:.0f} au lieu de {expected:.0f}"
+    if before > 1.5 * expected:  # de loin (vue d'ensemble) : la caméra s'est approchée
+        assert after < before, f"la caméra s'est éloignée : {before:.0f} → {after:.0f}"
+    return node_id
+
+
+# --- Tests -----------------------------------------------------------------------------------
+
+
+def test_navigateur_chargement_sans_erreur(galaxy: Galaxy) -> None:
+    count = galaxy.page.evaluate("() => window.RADASTRA_DEBUG.graph.graphData().nodes.length")
+    assert count > 10
+    expect(galaxy.page.locator("#legend")).to_be_visible()
+    expect(galaxy.page.locator("#status")).to_have_text("")
+    assert galaxy.check()["focused"] is None
+
+
+def test_navigateur_ouverture_en_vol_sans_erreur(browser: Any, server: str) -> None:
+    """Ouverture en vol (E29) gardée : la caméra arrive sur la vue d'ensemble, finie."""
+    opened = _open(browser, server, intro=True)
+    try:
+        opened.check()
+        _click_and_check(opened)
+    finally:
+        opened.page.context.close()
+
+
+def test_navigateur_clic_etoile_3d(galaxy: Galaxy) -> None:
+    galaxy.calm()
+    start = galaxy.state()["cam"]
+    node_id = galaxy.click_star()
+    galaxy.wait_focused(node_id)
+    _expect_reader(galaxy, node_id)
+    galaxy.wait_still()
+    state = galaxy.check()
+    assert state["cam"] != start
+    assert abs(galaxy.star_distance(node_id) - galaxy.focus_distance(node_id)) < 30
+
+
+def test_navigateur_clic_etoile_vue_a_plat(galaxy: Galaxy) -> None:
+    galaxy.calm()
+    page = galaxy.page
+    page.locator("#settings-toggle").click()
+    page.locator("#flat").check()
+    page.locator("#settings-toggle").click()
+    expect(page.locator("#settings")).to_be_hidden()
+    galaxy.wait_still()
+    galaxy.check()
+    _click_and_check(galaxy)
+
+
+def test_navigateur_clic_etoile_galaxie_en_rotation(galaxy: Galaxy) -> None:
+    """Sans mode calme : la galaxie tourne pendant le clic et le vol."""
+    first = galaxy.state()["angle"]
+    galaxy.page.wait_for_function("(a) => window.RADASTRA_DEBUG.angle() !== a", arg=first)
+    _click_and_check(galaxy)
+    # La caméra suit l'étoile choisie pendant que la galaxie tourne (followFocus).
+    galaxy.page.wait_for_timeout(500)
+    galaxy.check()
+
+
+def test_navigateur_second_clic_puis_clic_dans_le_vide(galaxy: Galaxy) -> None:
+    galaxy.calm()
+    node_id = _click_and_check(galaxy)
+    # Second clic sur la même étoile, note ouverte : l'étoile est relâchée.
+    galaxy.click_on(node_id)
+    galaxy.wait_focused(None)
+    expect(galaxy.page.locator("#note")).to_be_hidden()
+    galaxy.wait_still()
+    galaxy.check()
+    # Nouvelle étoile, puis clic dans le vide : retour à la vue d'ensemble.
+    _click_and_check(galaxy)
+    galaxy.click_void()
+    galaxy.wait_focused(None)
+    expect(galaxy.page.locator("#note")).to_be_hidden()
+    galaxy.wait_still()
+    assert galaxy.check()["focused"] is None
+
+
+def test_navigateur_deux_etoiles_de_suite(galaxy: Galaxy) -> None:
+    galaxy.calm()
+    first = _click_and_check(galaxy)
+    second = _click_and_check(galaxy, exclude=(first,))
+    assert second != first
+    assert galaxy.state()["focused"] == second
+
+
+def test_navigateur_molette_et_glisser(galaxy: Galaxy) -> None:
+    page = galaxy.page
+    cx, cy = VIEWPORT["width"] / 2 - 100, VIEWPORT["height"] / 2
+    page.mouse.move(cx, cy)
+    before = galaxy.state()["cam"]
+    for _ in range(5):
+        page.mouse.wheel(0, -200)  # zoom avant
+    page.wait_for_timeout(300)
+    zoomed = galaxy.check()["cam"]
+    assert zoomed != before
+    for _ in range(5):
+        page.mouse.wheel(0, 400)  # zoom arrière
+    page.wait_for_timeout(300)
+    galaxy.check()
+    # Glisser (rotation de la vue).
+    page.mouse.move(cx, cy)
+    page.mouse.down()
+    page.mouse.move(cx + 200, cy + 60, steps=12)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    turned = galaxy.check()["cam"]
+    assert turned != zoomed
+    # Un glisser n'est pas un clic : aucune étoile choisie.
+    assert galaxy.state()["focused"] is None
+    galaxy.calm()
+    _click_and_check(galaxy)
+
+
+def test_navigateur_survol_montre_la_fiche(galaxy: Galaxy) -> None:
+    galaxy.calm()
+    node_id = galaxy.hover_star()
+    card = galaxy.page.locator("#card")
+    expect(card).to_be_visible()
+    expect(card.locator("h3")).to_contain_text(galaxy.title_of(node_id))
+    expect(card.locator(".meta")).not_to_be_empty()
+    galaxy.click_void()  # la souris quitte l'étoile : la fiche disparaît
+    expect(card).to_be_hidden()
+    galaxy.check()
+
+
+def test_navigateur_legende_domaine(galaxy: Galaxy) -> None:
+    page = galaxy.page
+    buttons = page.locator("#legend button.domain")
+    assert buttons.count() >= 2
+    domain = page.evaluate("() => window.RADASTRA_DEMO.domains.map((d) => d.id)")
+    buttons.nth(1).click()
+    page.wait_for_function("() => window.RADASTRA_DEBUG.domainFocus() !== null")
+    chosen = galaxy.state()["domain"]
+    assert chosen in domain
+    galaxy.wait_still()
+    galaxy.check()
+    expect(buttons.nth(1)).to_have_attribute("aria-pressed", "true")
+    # Un autre domaine, puis second clic : retour à la vue d'ensemble.
+    buttons.nth(0).click()
+    page.wait_for_function("(id) => { const d = window.RADASTRA_DEBUG.domainFocus(); return d && d.id !== id; }",
+                           arg=chosen)
+    galaxy.wait_still()
+    galaxy.check()
+    buttons.nth(0).click()
+    page.wait_for_function("() => window.RADASTRA_DEBUG.domainFocus() === null")
+    galaxy.wait_still()
+    galaxy.check()
+    # Une étoile reste cliquable après la légende.
+    galaxy.calm()
+    _click_and_check(galaxy)
+
+
+def test_navigateur_boutons_du_haut(galaxy: Galaxy) -> None:
+    page = galaxy.page
+    inbox, reads, settings = page.locator("#inbox"), page.locator("#reads"), page.locator("#settings")
+    proposals = page.evaluate("() => window.RADASTRA_DEMO.inbox.items.map((i) => i.title)")
+    assert proposals
+    # « À valider » : la boîte et ses propositions.
+    page.locator("#inbox-toggle").click()
+    expect(inbox).to_be_visible()
+    expect(page.locator("#inbox-toggle")).to_have_attribute("aria-expanded", "true")
+    expect(inbox.locator("button.proposal")).to_have_count(len(proposals))
+    expect(inbox.locator("button.proposal .title").first).to_have_text(proposals[0])
+    galaxy.check()
+    # « Lu par Claude » ferme « À valider » (un seul panneau, E47).
+    page.locator("#reads-toggle").click()
+    expect(reads).to_be_visible()
+    expect(inbox).to_be_hidden()
+    expect(reads.locator("button.proposal").first).to_be_visible()
+    galaxy.check()
+    # « Réglages » ferme « Lu par Claude ».
+    page.locator("#settings-toggle").click()
+    expect(settings).to_be_visible()
+    expect(reads).to_be_hidden()
+    # « À valider » ferme les Réglages.
+    page.locator("#inbox-toggle").click()
+    expect(inbox).to_be_visible()
+    expect(settings).to_be_hidden()
+    # Échap ferme le panneau.
+    page.keyboard.press("Escape")
+    expect(inbox).to_be_hidden()
+    page.locator("#reads-toggle").click()
+    expect(reads).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(reads).to_be_hidden()
+    # Le bouton ouvre puis ferme son panneau.
+    page.locator("#settings-toggle").click()
+    expect(settings).to_be_visible()
+    page.locator("#settings-toggle").click()
+    expect(settings).to_be_hidden()
+    galaxy.check()
+
+
+def test_navigateur_proposition_a_valider(galaxy: Galaxy) -> None:
+    """Ouvrir une proposition de la démo, puis revenir à la liste."""
+    page = galaxy.page
+    page.locator("#inbox-toggle").click()
+    inbox = page.locator("#inbox")
+    first = inbox.locator("button.proposal").first
+    title = first.locator(".title").inner_text()
+    first.click()
+    expect(inbox.locator("button.proposal")).to_have_count(0)
+    expect(inbox).to_contain_text(title)
+    galaxy.check()
+    back = inbox.locator("button.back")
+    if back.count():
+        back.first.click()
+        expect(inbox.locator("button.proposal").first).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(inbox).to_be_hidden()
+    galaxy.check()
+
+
+def test_navigateur_lu_par_claude_mene_a_l_etoile(galaxy: Galaxy) -> None:
+    """Un clic sur une note de « Lu par Claude » vole vers son étoile et ouvre la note."""
+    galaxy.calm()
+    page = galaxy.page
+    page.locator("#reads-toggle").click()
+    first = page.locator("#reads button.proposal").first
+    title = first.locator(".title").inner_text()
+    first.click()
+    page.wait_for_function("() => window.RADASTRA_DEBUG.focused() !== null")
+    node_id = galaxy.state()["focused"]
+    assert galaxy.title_of(node_id) == title
+    _expect_reader(galaxy, node_id)
+    expect(page.locator("#reads")).to_be_hidden()
+    galaxy.wait_still()
+    galaxy.check()
+    assert abs(galaxy.star_distance(node_id) - galaxy.focus_distance(node_id)) < 30
+
+
+def test_navigateur_chaque_reglage_puis_clic(galaxy: Galaxy) -> None:
+    page = galaxy.page
+    toggle = page.locator("#settings-toggle")
+
+    def open_settings() -> None:
+        if page.locator("#settings").is_hidden():
+            toggle.click()
+        expect(page.locator("#settings")).to_be_visible()
+
+    def change(action: Any, label: str) -> None:
+        open_settings()
+        action()
+        galaxy.wait_still()
+        try:
+            galaxy.check()
+        except AssertionError as error:
+            raise AssertionError(f"après le réglage « {label} » : {error}") from error
+
+    sliders = ("spacing", "speed", "bright", "comet-pace")
+    for name in sliders:
+        slider = page.locator(f"#{name}")
+        high = slider.get_attribute("max")
+        low = slider.get_attribute("min")
+        change(lambda s=slider, v=high: s.fill(v), f"{name} au maximum")
+        change(lambda s=slider, v=low: s.fill(v), f"{name} au minimum")
+    for name in ("sky-fixed", "flat", "comets", "links-shown", "read-marks", "twinkle", "shapes", "intro"):
+        box = page.locator(f"#{name}")
+        change(lambda b=box: b.click(), f"{name} (1er clic)")
+    for name in ("date-format", "time-format", "theme"):
+        values = page.eval_on_selector_all(f"#{name} option", "(list) => list.map((o) => o.value)")
+        assert values, f"aucun choix pour {name}"
+        for value in values:
+            change(lambda n=name, v=value: page.select_option(f"#{n}", v), f"{name} = {value}")
+    # Thème personnalisé : une couleur de domaine, puis « Réinitialiser ».
+    change(lambda: page.select_option("#theme", "custom"), "thème personnalisé")
+    pickers = page.locator("#custom-colors input")
+    if pickers.count():
+        change(lambda: pickers.first.fill("#ff00aa"), "couleur personnalisée")
+        reset = page.locator("#colors-reset")
+        if reset.is_visible():
+            change(lambda: reset.click(), "couleurs réinitialisées")
+    # Tout recoché, en vue à plat : une étoile reste cliquable.
+    for name in ("sky-fixed", "comets", "links-shown", "read-marks", "twinkle", "shapes", "intro"):
+        box = page.locator(f"#{name}")
+        change(lambda b=box: b.click(), f"{name} (2e clic)")
+    toggle.click()
+    expect(page.locator("#settings")).to_be_hidden()
+    galaxy.calm()
+    galaxy.wait_still()
+    _click_and_check(galaxy)
+    # Retour en 3D, puis encore un clic.
+    open_settings()
+    page.locator("#flat").click()
+    toggle.click()
+    galaxy.wait_still()
+    galaxy.check()
+    _click_and_check(galaxy)
+
+
+def test_navigateur_mode_calme_arrete_la_rotation(galaxy: Galaxy) -> None:
+    page = galaxy.page
+    first = galaxy.state()["angle"]
+    page.wait_for_function("(a) => window.RADASTRA_DEBUG.angle() > a", arg=first)
+    galaxy.calm()
+    still = galaxy.state()["angle"]
+    page.wait_for_timeout(600)
+    assert galaxy.state()["angle"] == still
+    # Second clic : la rotation reprend.
+    page.locator("#calm").click()
+    expect(page.locator("#calm")).to_have_attribute("aria-pressed", "false")
+    page.wait_for_function("(a) => window.RADASTRA_DEBUG.angle() > a", arg=still)
+    galaxy.check()
+
+
+def test_navigateur_visite_guidee_jusqu_au_bout(galaxy: Galaxy) -> None:
+    """La visite (E49 à E55), parcourue par ses boutons, options comprises."""
+    page = galaxy.page
+    tour = page.locator("#tour")
+    # La démo n'a pas de session : ni départ automatique, ni « Revoir la visite » ;
+    # on la lance comme le ferait ce bouton.
+    page.evaluate("() => window.RadastraTour.start()")
+    expect(tour).to_be_visible()
+    seen = 0
+    for _ in range(20):
+        seen += 1
+        galaxy.wait_still()
+        galaxy.check()
+        more = tour.locator("button.more")
+        if more.count():
+            more.click()  # « En savoir plus » : les étapes en option
+            continue
+        next_button = tour.locator("button.next")
+        expect(next_button).to_be_visible()
+        if tour.is_visible() and next_button.inner_text() == page.evaluate(
+            "() => window.RADASTRA_DEMO.texts.tour_done"
+        ):
+            next_button.click()
+            break
+        next_button.click()
+    expect(tour).to_be_hidden()
+    assert seen == 10, f"la visite a montré {seen} étapes au lieu de 10"
+    galaxy.wait_still()
+    galaxy.check()
+    # Après la visite, la galaxie tourne de nouveau et une étoile s'ouvre d'un clic.
+    angle = galaxy.state()["angle"]
+    page.wait_for_function("(a) => window.RADASTRA_DEBUG.angle() !== a", arg=angle)
+    galaxy.calm()
+    page.keyboard.press("Escape")  # ferme une note éventuellement restée ouverte
+    _click_and_check(galaxy)
+
+
+def test_navigateur_visite_guidee_au_clavier(galaxy: Galaxy) -> None:
+    """→ et ← changent d'étape, « Précédent » revient, Échap quitte (E49)."""
+    page = galaxy.page
+    tour = page.locator("#tour")
+    page.evaluate("() => window.RadastraTour.start()")
+    expect(tour.locator(".count")).to_contain_text("1")
+    page.keyboard.press("ArrowRight")
+    expect(tour.locator(".count")).to_contain_text("2")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowRight")
+    expect(tour.locator(".count")).to_contain_text("4")
+    tour.locator("button.prev").click()
+    expect(tour.locator(".count")).to_contain_text("3")
+    page.keyboard.press("ArrowLeft")
+    expect(tour.locator(".count")).to_contain_text("2")
+    galaxy.wait_still()
+    galaxy.check()
+    page.keyboard.press("Escape")
+    expect(tour).to_be_hidden()
+    galaxy.check()
+    # « Passer » au milieu d'une autre visite.
+    page.evaluate("() => window.RadastraTour.start()")
+    page.keyboard.press("ArrowRight")
+    tour.locator("button.skip").click()
+    expect(tour).to_be_hidden()
+    galaxy.wait_still()
+    galaxy.check()
+
+
+def test_navigateur_liens_internes_de_la_note(galaxy: Galaxy) -> None:
+    galaxy.calm()
+    page = galaxy.page
+    note = page.locator("#note")
+    # Une note avec des liens vers d'autres étoiles : le cœur de la galaxie en a toujours.
+    hub = page.evaluate("() => window.RADASTRA_DEBUG.hub().id")
+    page.evaluate("(id) => window.RadastraGalaxy.focusPath(id)", hub)  # ouverture, comme « Lu par Claude »
+    _expect_reader(galaxy, hub)
+    galaxy.wait_still()
+    links = note.locator("button.wikilink")
+    assert links.count() > 0, "la note du cœur n'a aucun lien cliquable"
+    target_text = links.first.inner_text()
+    links.first.click()
+    page.wait_for_function("(id) => window.RADASTRA_DEBUG.focused().id !== id", arg=hub)
+    other = galaxy.state()["focused"]
+    _expect_reader(galaxy, other)
+    galaxy.wait_still()
+    galaxy.check()
+    assert abs(galaxy.star_distance(other) - galaxy.focus_distance(other)) < 30
+    assert target_text
+    # Bouton de fermeture du panneau : la note se ferme, l'étoile reste choisie.
+    note.locator("button.close").click()
+    expect(note).to_be_hidden()
+    galaxy.check()
+    # Un clic sur l'étoile choisie rouvre sa note (E41).
+    galaxy.click_on(other)
+    _expect_reader(galaxy, other)
+    # Échap ferme la note.
+    page.keyboard.press("Escape")
+    expect(note).to_be_hidden()
+    galaxy.check()
+
+
+def test_navigateur_modifier_une_note(galaxy: Galaxy) -> None:
+    """« Modifier » (E43) : saisie, enregistrement en mémoire dans la démo, texte affiché."""
+    galaxy.calm()
+    page = galaxy.page
+    node_id = _click_and_check(galaxy)
+    note = page.locator("#note")
+    edit = note.locator("button.edit")
+    expect(edit).to_be_visible()
+    edit.click()
+    area = note.locator("textarea.note-editor")
+    expect(area).to_be_focused()
+    area.press("End")
+    area.type("\nLigne ajoutée par le test.")
+    note.locator("button.save").click()
+    expect(note.locator(".note-body")).to_contain_text("Ligne ajoutée par le test.")
+    galaxy.check()
+    # Modification abandonnée par Échap : rien n'est gardé.
+    note.locator("button.edit").click()
+    page.locator("#note textarea.note-editor").press("Escape")
+    expect(note.locator("textarea.note-editor")).to_have_count(0)
+    assert galaxy.state()["focused"] == node_id
+    galaxy.check()
+
+
+def test_navigateur_legende_repliee(galaxy: Galaxy) -> None:
+    page = galaxy.page
+    fold = page.locator("#legend button.fold")
+    fold.click()
+    expect(page.locator("#legend button.domain").first).to_be_hidden()
+    fold.click()
+    expect(page.locator("#legend button.domain").first).to_be_visible()
+    galaxy.check()
+
+
+def test_navigateur_fenetre_redimensionnee(galaxy: Galaxy) -> None:
+    galaxy.calm()
+    galaxy.page.set_viewport_size({"width": 1000, "height": 700})
+    galaxy.page.wait_for_timeout(300)
+    galaxy.check()
+    galaxy.page.set_viewport_size(VIEWPORT)
+    galaxy.page.wait_for_timeout(300)
+    _click_and_check(galaxy)
+
+
+def test_navigateur_demo_en_anglais(browser: Any, server: str) -> None:
+    """La démo n'existe qu'en français ; les textes anglais sont fabriqués ici, sans fichier."""
+    from radastra.ui.demo import demo_script
+
+    script = demo_script("en")
+    opened = _open(browser, server, demo_data=script)
+    try:
+        texts = json.loads(script[script.index("{"): script.rindex("}") + 1])["texts"]
+        expect(opened.page.locator("#settings-toggle")).to_have_text(texts["settings"])
+        opened.check()
+        opened.calm()
+        _click_and_check(opened)
+    finally:
+        opened.page.context.close()
+
+
+# --- Bugs trouvés à l'essai de la vraie fenêtre (2026-12-20) ---------------------------------
+
+
+def _set_flat(galaxy: Galaxy, value: bool) -> None:
+    """Coche ou décoche la vue à plat par les Réglages, puis les referme."""
+    page = galaxy.page
+    if page.locator("#settings").is_hidden():
+        page.locator("#settings-toggle").click()
+    box = page.locator("#flat")
+    box.check() if value else box.uncheck()
+    page.locator("#settings-toggle").click()
+    expect(page.locator("#settings")).to_be_hidden()
+    galaxy.wait_still()
+
+
+def _star_in_view(galaxy: Galaxy, node_id: str) -> None:
+    """L'étoile choisie est devant la caméra, à l'écran, et la caméra ne regarde pas le vide."""
+    page = galaxy.page
+    page.wait_for_timeout(1500)  # les étoiles rejoignent leur place dans la nouvelle vue
+    galaxy.check()
+    x, y = galaxy.screen_of(node_id)
+    assert 0 <= x <= VIEWPORT["width"] and 0 <= y <= VIEWPORT["height"], f"étoile hors de l'écran : {x:.0f}, {y:.0f}"
+    gap = page.evaluate(
+        """(id) => {
+          const g = window.RADASTRA_DEBUG.graph, n = g.graphData().nodes.find((m) => m.id === id);
+          const t = g.controls().target;
+          return Math.hypot(t.x - n.x, t.y - n.y, t.z - n.z);
+        }""",
+        node_id,
+    )
+    assert gap < 60, f"la caméra vise à {gap:.0f} de l'étoile choisie (écran noir)"
+
+
+@pytest.mark.parametrize("flat_first", [False, True], ids=["3d_vers_plat", "plat_vers_3d"])
+def test_navigateur_changer_de_vue_avec_une_etoile_choisie(galaxy: Galaxy, flat_first: bool) -> None:
+    """E17 : en changeant de vue, la caméra vise la nouvelle place de l'étoile choisie."""
+    galaxy.calm()
+    if flat_first:
+        _set_flat(galaxy, True)
+    node_id = _click_and_check(galaxy)
+    _set_flat(galaxy, not flat_first)
+    _star_in_view(galaxy, node_id)
+    # Le mode calme repris puis relâché ne perd pas la galaxie.
+    galaxy.page.locator("#calm").click()
+    galaxy.page.wait_for_timeout(800)
+    galaxy.page.locator("#calm").click()
+    _star_in_view(galaxy, node_id)
+
+
+@pytest.mark.parametrize("flat", [False, True], ids=["3d", "plat"])
+def test_navigateur_recul_limite_a_la_molette(galaxy: Galaxy, flat: bool) -> None:
+    """E56 : la molette ne recule pas au-delà de deux fois la vue d'ensemble."""
+    if flat:
+        _set_flat(galaxy, True)
+    page = galaxy.page
+    start = galaxy.state()
+    overview = math.dist(start["cam"], start["target"])
+    page.mouse.move(VIEWPORT["width"] / 2 - 100, VIEWPORT["height"] / 2)
+    for _ in range(30):
+        page.mouse.wheel(0, 400)
+        page.wait_for_timeout(30)
+    page.wait_for_timeout(500)
+    state = galaxy.check()
+    far = math.dist(state["cam"], state["target"])
+    assert far > 1.3 * overview, "la molette ne recule plus du tout"
+    assert far <= 2.1 * overview, f"recul {far:.0f} pour une vue d'ensemble à {overview:.0f}"
+    # La galaxie reste survolable de là.
+    galaxy.calm()
+    galaxy.hover_star()
+
+
+def test_navigateur_echap_ferme_les_reglages(galaxy: Galaxy) -> None:
+    """E47 : Échap ferme les Réglages, comme les autres panneaux."""
+    page = galaxy.page
+    page.locator("#settings-toggle").click()
+    expect(page.locator("#settings")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#settings")).to_be_hidden()
+    expect(page.locator("#settings-toggle")).to_have_attribute("aria-expanded", "false")
+    galaxy.check()
