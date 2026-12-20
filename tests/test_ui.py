@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -263,8 +264,10 @@ def test_moteur_introuvable(root: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(webview, "create_window", broken)
     assert app.run_ui(config_for(root)) == 1
     err = capsys.readouterr().err
-    assert err.strip() == t("ui.cannot_start", error="RuntimeError")
-    assert "Traceback" not in err
+    # Sous Linux, pywebview écrit d'abord ses propres essais (GTK, Qt) : on lit la dernière ligne.
+    assert err.strip().splitlines()[-1] == t("ui.cannot_start", error="RuntimeError")
+    if sys.platform == "win32":
+        assert "Traceback" not in err
 
 
 def test_aucun_serveur_http(root: Path, monkeypatch) -> None:

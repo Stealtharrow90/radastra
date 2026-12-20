@@ -368,9 +368,16 @@ def test_demi_paire_dans_le_texte(config: Config) -> None:
 
 def test_longueur_en_utf16(config: Config) -> None:
     """W5 : un émoji compte pour deux unités, comme dans un nom NTFS."""
-    assert propose(config, "\U0001f331" * 60)  # 120 unités : accepté
+    assert propose(config, "e\u0301" * 60)  # 120 unités, 180 octets : accepté
     with pytest.raises(ProposalRefused):
-        propose(config, "\U0001f331" * 61)  # 122 unités : refusé
+        propose(config, "e\u0301" * 60 + "e")  # 121 unités : refusé
+
+
+def test_longueur_en_octets(config: Config) -> None:
+    """W5 : au plus 200 octets UTF-8, pour les noms de fichiers de Linux et macOS (255 octets)."""
+    assert propose(config, "\U0001f331" * 50)  # 200 octets : accepté
+    with pytest.raises(ProposalRefused):
+        propose(config, "\U0001f331" * 51)  # 204 octets (102 unités UTF-16) : refusé
 
 
 @pytest.mark.parametrize(

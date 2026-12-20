@@ -25,6 +25,9 @@ from radastra.i18n import t
 from radastra.sensitive import find_sensitive
 
 MAX_TITLE = 120  # en unités UTF-16, comme les noms de fichiers NTFS (W5)
+# Et en octets UTF-8 : Linux et macOS limitent un nom de fichier à 255 octets, horodatage,
+# suffixe et « .md » compris (W5, trouvé par les tests sous Linux le 2026-12-20).
+MAX_TITLE_BYTES = 200
 MAX_SUMMARY = 300
 MAX_BODY = 20_000
 MAX_TAGS = 10
@@ -84,6 +87,7 @@ def clean_title(title: str) -> str:
     if (
         not title.strip()
         or utf16_length(title) > MAX_TITLE
+        or len(title.encode("utf-8")) > MAX_TITLE_BYTES
         or title != title.strip()
         or title.endswith(".")
         or any(c in FORBIDDEN_TITLE_CHARS for c in title)
