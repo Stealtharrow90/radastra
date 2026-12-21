@@ -335,7 +335,7 @@ def test_aucun_serveur_http(root: Path, monkeypatch) -> None:
 def test_clic_centre_provisoire() -> None:
     """E12 : clic = étoile pivot de la rotation ; second clic ou clic dans le vide = retour au centre."""
     galaxy = (WEB / "galaxy.js").read_text(encoding="utf-8")
-    assert ".onNodeClick(function (node) { focusOn(node); })" in galaxy
+    assert ".onNodeClick(function (node) { focusOn(nearestStar(node)); })" in galaxy  # E59 : l'étoile visée, jamais l'événement
     assert ".onBackgroundClick(" in galaxy
     assert "if (focused === node)" in galaxy  # second clic sur la même étoile
     assert "var star = focused;" in galaxy
@@ -1640,7 +1640,7 @@ def test_clic_sur_une_etoile_sans_evenement_comme_duree() -> None:
     galaxy = (WEB / "galaxy.js").read_text(encoding="utf-8")
     assert "function focusOn(node, duration) {" in galaxy
     assert ".onNodeClick(focusOn)" not in galaxy
-    assert ".onNodeClick(function (node) { focusOn(node); })" in galaxy
+    assert ".onNodeClick(function (node) { focusOn(nearestStar(node)); })" in galaxy  # E59 : l'étoile visée, jamais l'événement
 
 
 def test_version_dans_les_donnees(root: Path) -> None:
