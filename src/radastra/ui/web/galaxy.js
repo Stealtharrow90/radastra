@@ -359,11 +359,44 @@
 
   // Fiche au survol (E7).
   var mouse = { x: 0, y: 0 };
+  var underMouse = null; // étoile que la bibliothèque voit sous la souris (la plus proche de la caméra)
+  var carded = null; // étoile dont la fiche est montrée
   document.addEventListener("mousemove", function (event) {
     mouse.x = event.clientX;
     mouse.y = event.clientY;
+    // E59 : dans la sphère d'une grosse étoile, la souris peut s'approcher du centre
+    // d'une petite voisine : la fiche suit l'étoile visée, sans attendre la bibliothèque.
+    if (underMouse) {
+      var aimed = nearestStar(underMouse);
+      if (aimed !== carded) showCard(aimed);
+    }
     placeCard();
   });
+
+  // E59 : la bibliothèque choisit l'étoile la plus proche de la caméra dont la sphère
+  // touche la souris ; une petite étoile visée en plein centre perdait contre une
+  // grosse voisine posée devant (environ 1 clic sur 20, la mauvaise note s'ouvrait).
+  // On garde l'étoile dont le centre, à l'écran, est le plus près de la souris.
+  var AIM_PX = 12;
+  function nearestStar(node) {
+    if (!node || !graph) return node;
+    var camera = graph.camera(), dir = camera.getWorldDirection(camera.position.clone());
+    var origin = graph.graph2ScreenCoords(node.x, node.y, node.z);
+    var best = node, bestGap = Math.hypot(origin.x - mouse.x, origin.y - mouse.y);
+    data.nodes.forEach(function (n) {
+      if (n === node || !isFinite(n.x) || !isFinite(n.y) || !isFinite(n.z)) return;
+      var ahead = (n.x - camera.position.x) * dir.x + (n.y - camera.position.y) * dir.y
+        + (n.z - camera.position.z) * dir.z;
+      if (ahead <= 0) return; // derrière la caméra
+      var s = graph.graph2ScreenCoords(n.x, n.y, n.z);
+      var gap = Math.hypot(s.x - mouse.x, s.y - mouse.y);
+      if (gap < AIM_PX && gap < bestGap) {
+        best = n;
+        bestGap = gap;
+      }
+    });
+    return best;
+  }
 
   function placeCard() {
     var card = document.getElementById("card");
@@ -377,6 +410,7 @@
   }
 
   function showCard(node) {
+    carded = node || null;
     var card = document.getElementById("card");
     document.getElementById("galaxy").style.cursor = node ? "pointer" : "";
     if (!node) {
@@ -2012,11 +2046,14 @@
       .linkDirectionalParticleWidth(1.4)
       .linkDirectionalParticleSpeed(cometSpeed)
       .linkDirectionalParticleColor(cometColor)
-      .onNodeHover(showCard)
+      .onNodeHover(function (node) {
+        underMouse = node || null;
+        showCard(nearestStar(node));
+      })
       // La bibliothèque passe aussi l'événement de souris : focusOn ne doit recevoir
       // que l'étoile, sinon l'événement est pris pour une durée de vol et la caméra
       // part vers une position impossible (écran noir).
-      .onNodeClick(function (node) { focusOn(node); })
+      .onNodeClick(function (node) { focusOn(nearestStar(node)); }) // E59 : l'étoile visée
       .onBackgroundClick(function () { if (focused || domainFocus) unfocus(); })
       // Après un glisser au clic-molette, la bibliothèque laisse l'étoile tenue
       // là où on l'a lâchée sur un axe déjà tenu : en vue à plat, retour au plan.

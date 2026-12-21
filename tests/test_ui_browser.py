@@ -960,3 +960,46 @@ def test_navigateur_sans_webgl(browser: Any, server: str) -> None:
         assert errors == []
     finally:
         context.close()
+
+
+def test_navigateur_etoile_visee_parmi_des_voisines(galaxy: Galaxy) -> None:
+    """E59 : souris au centre d'une étoile collée à une voisine : la fiche et le clic sont pour elle."""
+    galaxy.calm()
+    page = galaxy.page
+    # Recul à la molette : les étoiles se rapprochent à l'écran et leurs sphères se touchent.
+    page.mouse.move(VIEWPORT["width"] / 2 - 100, VIEWPORT["height"] / 2)
+    for _ in range(30):
+        page.mouse.wheel(0, 400)
+        page.wait_for_timeout(30)
+    galaxy.wait_still()
+    pairs = page.evaluate(
+        """() => {
+          const g = window.RADASTRA_DEBUG.graph, W = innerWidth, H = innerHeight;
+          const pts = g.graphData().nodes.map((n) => {
+            const s = g.graph2ScreenCoords(n.x, n.y, n.z);
+            return { id: n.id, x: s.x, y: s.y };
+          }).filter((p) => p.x > 260 && p.x < W - 500 && p.y > 90 && p.y < H - 70);
+          const out = [];
+          pts.forEach((a, i) => pts.slice(i + 1).forEach((b) => {
+            const gap = Math.hypot(a.x - b.x, a.y - b.y);
+            if (gap > 2 && gap < 9) out.push([gap, a.id, b.id]);
+          }));
+          return out.sort((p, q) => p[0] - q[0]).slice(0, 6).map((p) => [p[1], p[2]]);
+        }"""
+    )
+    assert pairs, "aucune paire d'étoiles voisines à l'écran"
+    for pair in pairs:
+        for node_id in pair:
+            x, y = galaxy.screen_of(node_id)
+            page.mouse.move(x + 30, y + 30)
+            page.mouse.move(x, y, steps=3)
+            expect(page.locator("#card h3")).to_contain_text(galaxy.title_of(node_id), timeout=3000)
+    # Le clic suit la fiche.
+    node_id = pairs[0][1]
+    x, y = galaxy.screen_of(node_id)
+    page.mouse.move(x + 30, y + 30)
+    page.mouse.move(x, y, steps=3)
+    expect(page.locator("#card h3")).to_contain_text(galaxy.title_of(node_id), timeout=3000)
+    page.mouse.click(x, y)  # comme une personne : quand la fiche montre la bonne étoile
+    galaxy.wait_focused(node_id)
+    galaxy.check()
