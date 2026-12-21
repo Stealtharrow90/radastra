@@ -885,9 +885,16 @@ def test_navigateur_recul_limite_a_la_molette(galaxy: Galaxy, flat: bool) -> Non
     for _ in range(30):
         page.mouse.wheel(0, 400)
         page.wait_for_timeout(30)
-    page.wait_for_timeout(500)
-    state = galaxy.check()
-    far = math.dist(state["cam"], state["target"])
+    # Le recul s'amortit image par image : sur une machine lente (GitHub, sans carte
+    # graphique), on attend que la caméra ne bouge plus au lieu d'un délai fixe.
+    far, previous = 0.0, -1.0
+    for _ in range(40 * SLOW):
+        page.wait_for_timeout(300)
+        state = galaxy.check()
+        far = math.dist(state["cam"], state["target"])
+        if abs(far - previous) < 0.005 * far:
+            break
+        previous = far
     assert far > 1.3 * overview, "la molette ne recule plus du tout"
     assert far <= 2.1 * overview, f"recul {far:.0f} pour une vue d'ensemble à {overview:.0f}"
     # La galaxie reste survolable de là.

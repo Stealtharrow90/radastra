@@ -48,12 +48,14 @@ jobs:
           RADASTRA_REQUIRE_BROWSER: ${{ runner.os == 'Windows' && '1' || '' }}
         run: uv run pytest -q --ignore=tests/test_ui_window.py
       - name: Run the real window tests, one program each
+        if: ${{ !cancelled() }}  # même si la suite a échoué : on voit tout d'un coup
         shell: bash
         env:
           RADASTRA_REQUIRE_WINDOW: "1"
           QT_QPA_PLATFORM: xcb
-          # Machine de GitHub : le bac à sable de Chromium (dans Qt WebEngine) n'y a pas les droits.
-          QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox
+          # Machine de GitHub : le bac à sable de Chromium (dans Qt WebEngine) n'y a pas les droits,
+          # et sans carte graphique, Qt refuse WebGL au dessin logiciel (liste de blocage).
+          QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox --ignore-gpu-blocklist
         # Une fenêtre par lancement, comme pour une personne : Qt (Linux) plante si un même
         # programme rouvre une fenêtre après en avoir fermé une.
         run: |
