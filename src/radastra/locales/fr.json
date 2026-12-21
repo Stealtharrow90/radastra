@@ -261,6 +261,8 @@
   "ui.help": "Glisser pour tourner · molette pour zoomer · clic sur une étoile ou un domaine de la légende pour le centrer · clic dans le vide pour revenir",
   "ui.no_pywebview": "La fenêtre a besoin de pywebview, qui n'est pas installé (uv sync).",
   "ui.cannot_start": "Impossible d'ouvrir la fenêtre ({error}). Sous Windows, le moteur Microsoft Edge WebView2 est nécessaire.",
+  "ui.cannot_start_mac": "Impossible d'ouvrir la fenêtre ({error}).",
+  "ui.cannot_start_linux": "Impossible d'ouvrir la fenêtre ({error}). Sous Linux, la fenêtre a besoin de Qt, à installer avec Radastra : uv tool install --reinstall radastra --with \"pywebview[qt]\"",
   "ui.time": "{{HH}}:{{mm}}",
   "ui.date_format": "Format de la date",
   "ui.time_format": "Format de l'heure",

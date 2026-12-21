@@ -8,6 +8,7 @@ ne démarre alors pas son petit serveur HTTP interne.
 """
 
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -385,6 +386,15 @@ class Bridge:
         return save_note(self._config, path, body, version)
 
 
+def cannot_start_key() -> str:
+    """Message d'échec de la fenêtre selon le système : ce qui manque n'est pas le même (E10)."""
+    if sys.platform == "win32":
+        return "ui.cannot_start"  # moteur WebView2
+    if sys.platform == "darwin":
+        return "ui.cannot_start_mac"  # WebKit fait partie de macOS : rien à installer
+    return "ui.cannot_start_linux"  # Qt (ou GTK) ne s'installe pas avec Radastra
+
+
 def run_ui(config: Config | None, home: Path | None = None) -> int:
     """Ouvre la fenêtre et attend qu'on la ferme ; renvoie le code de sortie (E10).
 
@@ -396,6 +406,9 @@ def run_ui(config: Config | None, home: Path | None = None) -> int:
     except ImportError:
         print(t("ui.no_pywebview"), file=sys.stderr)
         return 1
+    # E10 : pywebview écrit ses propres traces d'erreur (essais de GTK puis de Qt sous Linux) ;
+    # la personne ne lit que notre message.
+    logging.getLogger("pywebview").setLevel(logging.CRITICAL)
     try:
         bridge = Bridge(config, home)
     except OSError as error:  # copie de l'exemple impossible (disque plein, dossier étranger…)
@@ -431,6 +444,6 @@ def run_ui(config: Config | None, home: Path | None = None) -> int:
             storage_path=str(storage) if storage else None,
         )
     except Exception as error:  # WebView2 absent, pythonnet cassé… : jamais de trace (E10)
-        print(t("ui.cannot_start", error=type(error).__name__), file=sys.stderr)
+        print(t(cannot_start_key(), error=type(error).__name__), file=sys.stderr)
         return 1
     return 0

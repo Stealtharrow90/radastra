@@ -6,7 +6,7 @@ A memory for Claude, made of your own notes. You write notes in Markdown, groupe
 
 The name comes from the Latin *radix* (root) and *astra* (stars): from the root to the stars.
 
-> Version 0.1: usable, tested on Windows with Claude Desktop and Claude Code. macOS and Linux are not tested yet.
+> Version 0.1: usable, used daily on Windows with Claude Desktop and Claude Code. On every change, the full test suite runs on Windows, macOS and Linux, including opening the real window and clicking "Keep", "Refuse" and "Change vault" in it; daily use on macOS and Linux is not tested yet.
 
 ## What Radastra does
 
@@ -24,6 +24,12 @@ The name comes from the Latin *radix* (root) and *astra* (stars): from the root 
 
 ```powershell
 uv tool install radastra
+```
+
+On Linux, the window also needs Qt, installed along with Radastra:
+
+```bash
+uv tool install radastra --with "pywebview[qt]"
 ```
 
 Then check the installation:

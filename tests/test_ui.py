@@ -264,10 +264,39 @@ def test_moteur_introuvable(root: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(webview, "create_window", broken)
     assert app.run_ui(config_for(root)) == 1
     err = capsys.readouterr().err
-    # Sous Linux, pywebview écrit d'abord ses propres essais (GTK, Qt) : on lit la dernière ligne.
-    assert err.strip().splitlines()[-1] == t("ui.cannot_start", error="RuntimeError")
-    if sys.platform == "win32":
-        assert "Traceback" not in err
+    assert err.strip() == t(app.cannot_start_key(), error="RuntimeError")
+    assert "Traceback" not in err
+
+
+@pytest.mark.parametrize(("platform", "key", "hint"), [
+    ("win32", "ui.cannot_start", "WebView2"),
+    ("darwin", "ui.cannot_start_mac", ""),
+    ("linux", "ui.cannot_start_linux", 'pywebview[qt]'),
+])
+def test_moteur_introuvable_selon_le_systeme(platform: str, key: str, hint: str, monkeypatch) -> None:
+    """E10 : le message dit ce qui manque sur ce système, jamais WebView2 hors de Windows."""
+    monkeypatch.setattr(sys, "platform", platform)
+    assert app.cannot_start_key() == key
+    message = t(key, error="RuntimeError")
+    assert hint in message
+    if platform != "win32":
+        assert "WebView2" not in message
+
+
+def test_traces_de_pywebview_masquees(root: Path, monkeypatch, capsys) -> None:
+    """E10 : les traces d'erreur que pywebview écrit lui-même (essais GTK et Qt) ne s'affichent pas."""
+    import logging
+
+    import webview
+
+    def broken(*args, **kwargs):
+        logging.getLogger("pywebview").exception("GTK cannot be loaded")
+        raise RuntimeError("aucun moteur")
+
+    monkeypatch.setattr(webview, "create_window", broken)
+    assert app.run_ui(config_for(root)) == 1
+    err = capsys.readouterr().err
+    assert "GTK" not in err and "Traceback" not in err
 
 
 def test_aucun_serveur_http(root: Path, monkeypatch) -> None:

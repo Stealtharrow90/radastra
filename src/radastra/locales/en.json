@@ -261,6 +261,8 @@
   "ui.help": "Drag to rotate · scroll to zoom · click a star or a legend domain to center on it · click empty space to return",
   "ui.no_pywebview": "The window needs pywebview, which is not installed (uv sync).",
   "ui.cannot_start": "Cannot open the window ({error}). On Windows, the Microsoft Edge WebView2 runtime is required.",
+  "ui.cannot_start_mac": "Cannot open the window ({error}).",
+  "ui.cannot_start_linux": "Cannot open the window ({error}). On Linux, the window needs Qt, installed along with Radastra: uv tool install --reinstall radastra --with \"pywebview[qt]\"",
   "ui.time": "{{HH}}:{{mm}}",
   "ui.date_format": "Date format",
   "ui.time_format": "Time format",

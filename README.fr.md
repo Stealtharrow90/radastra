@@ -6,7 +6,7 @@ Une mémoire pour Claude, faite de vos propres notes. Vous écrivez (ou Claude p
 
 Le nom vient du latin *radix* (racine) et *astra* (étoiles) : de la racine aux étoiles.
 
-> Version 0.1 : utilisable, testée sous Windows avec Claude de bureau et Claude Code. macOS et Linux ne sont pas encore testés.
+> Version 0.1 : utilisable, utilisée chaque jour sous Windows avec Claude de bureau et Claude Code. À chaque modification, toute la suite de tests tourne sous Windows, macOS et Linux, y compris l'ouverture de la vraie fenêtre et les clics sur « Garder », « Refuser » et « Changer de coffre » ; l'usage quotidien sous macOS et Linux n'est pas encore testé.
 
 ## Ce que fait Radastra
 
@@ -24,6 +24,12 @@ Le nom vient du latin *radix* (racine) et *astra* (étoiles) : de la racine aux 
 
 ```powershell
 uv tool install radastra
+```
+
+Sous Linux, la fenêtre a aussi besoin de Qt, à installer avec Radastra :
+
+```bash
+uv tool install radastra --with "pywebview[qt]"
 ```
 
 Vérifiez ensuite l'installation :
