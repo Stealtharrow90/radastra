@@ -3,6 +3,8 @@
 # - Windows : toute la suite, tests au clic compris (Edge est installé sur la machine).
 # - Linux et macOS : la même suite ; les tests au clic y sont sautés (pas d'Edge), le
 #   reste vérifie que Radastra marche aussi pour les personnes qui l'installent par PyPI.
+# - Partout, la vraie fenêtre est ouverte et pilotée (tests/test_ui_window.py) : sous
+#   Linux avec Qt, comme le conseille le message d'erreur, sur un écran virtuel (Xvfb).
 name: Tests
 
 on:
@@ -33,11 +35,29 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
-      - name: Run the tests (Windows, click tests required)
+      - name: Run the tests (Windows, click tests and real window required)
         if: runner.os == 'Windows'
         env:
           RADASTRA_REQUIRE_BROWSER: "1"
+          RADASTRA_REQUIRE_WINDOW: "1"
         run: uv run pytest -q
-      - name: Run the tests
-        if: runner.os != 'Windows'
+      - name: Run the tests (macOS, real window required)
+        if: runner.os == 'macOS'
+        env:
+          RADASTRA_REQUIRE_WINDOW: "1"
         run: uv run pytest -q
+      - name: Install the libraries Qt needs, and a virtual screen (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libegl1 libgl1 libnss3 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2t64
+      - name: Run the tests (Linux, real window with Qt required)
+        if: runner.os == 'Linux'
+        env:
+          RADASTRA_REQUIRE_WINDOW: "1"
+          QT_QPA_PLATFORM: xcb
+          # Machine de GitHub : le bac à sable de Chromium (dans Qt WebEngine) n'y a pas les droits.
+          QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox
+        run: xvfb-run -a uv run --with "pywebview[qt]" pytest -q
