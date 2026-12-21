@@ -197,6 +197,19 @@ def test_rien_depuis_internet() -> None:
     assert rules["connect-src"] == "'none'"
     for directive in ("script-src", "style-src", "img-src"):
         assert "http" not in rules[directive] and "*" not in rules[directive], directive
+    # eval permis pour pywebview sous macOS, mais jamais de script en ligne.
+    assert rules["script-src"] == "'self' file: 'unsafe-eval'"
+
+
+def test_nos_scripts_sans_eval() -> None:
+    """E9 : la CSP permet eval pour pywebview ; nos scripts, eux, n'évaluent jamais de texte."""
+    for path in our_web_files():
+        if path.suffix != ".js":
+            continue
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"(?<![\w.])eval\s*\(", text), path.name
+        assert not re.search(r"new\s+Function\s*\(", text), path.name
+        assert not re.search(r"set(Timeout|Interval)\s*\(\s*[\"'`]", text), path.name
 
 
 def test_scripts_charges_sont_locaux() -> None:

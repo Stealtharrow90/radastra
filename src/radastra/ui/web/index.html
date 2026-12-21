@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <!-- E9 : rien ne vient d'Internet. Les styles en ligne sont permis parce que
-     3d-force-graph injecte sa propre petite feuille de style. -->
+     3d-force-graph injecte sa propre petite feuille de style. « unsafe-eval » : sous
+     macOS, pywebview renvoie les réponses de Python à la page par eval() ; sans lui,
+     la galaxie restait vide. Nos scripts n'utilisent jamais eval (test_ui). -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'self' file: 'unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Radastra</title>
 <link rel="stylesheet" href="style.css">
 </head>

@@ -7,7 +7,9 @@ proposition (V7), « Changer de coffre » installe un nouveau coffre (J1 à J8).
 
 Sans moteur de fenêtre (WebView2 sous Windows, WebKit sous macOS, Qt ou GTK
 sous Linux), ces tests sont sautés ; RADASTRA_REQUIRE_WINDOW=1 les fait échouer
-à la place (machines de GitHub).
+à la place (machines de GitHub). Sur GitHub, chaque test tourne dans son propre
+programme : sous Linux, Qt plante si un programme rouvre une fenêtre après en
+avoir fermé une (ce que Radastra ne fait jamais).
 """
 
 import os
