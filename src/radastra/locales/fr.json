@@ -126,6 +126,7 @@
   "ui.stale": "périmée",
   "ui.loading": "Chargement de la galaxie…",
   "ui.empty": "Le coffre est vide : aucune étoile à afficher.",
+  "ui.no_webgl": "Impossible de dessiner la galaxie : cet ordinateur ne fournit pas WebGL (carte graphique ou pilote trop ancien, ou machine virtuelle). « À valider » et les Réglages restent utilisables.",
   "ui.spacing": "Espacement des amas",
   "ui.settings": "Réglages",
   "ui.sky_fixed": "Ciel immobile pendant la rotation",

@@ -23,7 +23,7 @@ NO_DOMAIN = ""  # notes à la racine du coffre
 # Textes de la page (E11), clés des fichiers locales.
 TEXT_KEYS = (
     "title", "calm", "calm_off", "legend", "notes", "links", "updated", "author",
-    "domain", "no_domain", "stale", "loading", "empty", "help", "spacing", "settings", "sky_fixed", "flat", "speed",
+    "domain", "no_domain", "stale", "loading", "empty", "no_webgl", "help", "spacing", "settings", "sky_fixed", "flat", "speed",
     "theme", "theme_realistic", "theme_contrast", "theme_custom", "colors_reset",
     "comets", "twinkle", "legend_claude", "show_links", "read_marks", "comet_pace", "note_close", "note_missing", "note_truncated", "note_edit", "note_save", "note_cancel", "note_saving", "note_saved", "note_changed", "note_refused", "note_failed", "note_discard", "note_discard_yes", "note_discard_no", "date", "note_shortcut", "type", "shapes", "shapes_legend", "shapes_other", "type_project", "type_client", "type_equipment", "type_idea", "type_decision", "type_person", "type_preference", "type_hub", "type_reference", "legend_hide", "legend_show", "fresh", "old", "star_color", "intro", "brightness",
     "inbox", "inbox_empty", "inbox_unavailable", "inbox_keep", "inbox_refuse", "inbox_refuse_confirm", "inbox_domain", "inbox_domain_pick", "inbox_domain_new", "inbox_new_domain", "inbox_new_domain_yes", "inbox_cancel", "inbox_kept", "inbox_kept_nolog", "inbox_refused", "inbox_refresh", "inbox_err_missing", "inbox_err_invalid", "inbox_err_domain", "inbox_err_exists", "inbox_err_failed", "inbox_back",

@@ -187,6 +187,17 @@
     return node;
   }
 
+  // E58 : sans WebGL (vieille carte graphique, pilote absent, machine virtuelle), la
+  // bibliothèque échoue et la galaxie restait noire, sans un mot.
+  function webglAvailable() {
+    try {
+      var canvas = document.createElement("canvas");
+      return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    } catch (e) {
+      return false;
+    }
+  }
+
   function setStatus(message) {
     document.getElementById("status").textContent = message || "";
   }
@@ -1961,6 +1972,10 @@
     showSettings();
     if (!data.nodes.length) {
       setStatus(texts.empty);
+      return;
+    }
+    if (!webglAvailable()) { // E58 : comme un coffre vide, le reste de la fenêtre marche
+      setStatus(texts.no_webgl);
       return;
     }
     setStatus("");

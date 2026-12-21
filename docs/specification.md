@@ -404,6 +404,7 @@ Réglages : `[lint] stale_days` (90 par défaut), `[[domains]] id` (les domaines
 | E25 | Notes de Claude | Case cochée par défaut : le halo des notes dont l'auteur est `claude` respire doucement, chacune à son rythme ; la légende l'explique (« ✦ scintille : écrite par Claude ») et la fiche donne toujours l'auteur. Arrêté en mode calme et quand le système demande moins d'animations | Demande de l'utilisateur |
 | E56 | Recul à la molette | La molette ne recule pas au-delà de deux fois la distance de la vue d'ensemble (E19) : la galaxie ne devient jamais un point perdu dans le ciel. La limite est levée pendant les vols de caméra (l'ouverture en vol part de plus loin, E29) | Observé (essai au clic du 2026-12-20) |
 | E57 | Version dans la fenêtre | En bas des Réglages, une ligne discrète « Radastra <version> » (I11), pour la donner en signalant un bug. Absente de la page de démonstration | Décision Radastra (2026-12-20) |
+| E58 | Pas de WebGL (carte graphique ou pilote trop ancien, machine virtuelle) | Message traduit à la place de la galaxie, comme pour un coffre vide ; « À valider » et les Réglages restent utilisables, aucune erreur dans la page (trouvé par les tests sous Linux le 2026-12-21 : la galaxie restait noire, sans un mot) | Décision Radastra |
 
 ---
 

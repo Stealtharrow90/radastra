@@ -126,6 +126,7 @@
   "ui.stale": "stale",
   "ui.loading": "Loading the galaxy…",
   "ui.empty": "The vault is empty: no stars to show.",
+  "ui.no_webgl": "Cannot draw the galaxy: this computer does not provide WebGL (graphics card or driver too old, or a virtual machine). \"To review\" and Settings still work.",
   "ui.spacing": "Cluster spacing",
   "ui.settings": "Settings",
   "ui.sky_fixed": "Keep the sky still while rotating",

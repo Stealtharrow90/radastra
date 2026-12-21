@@ -1001,6 +1001,7 @@ window.RADASTRA_DEMO = {
   "stale": "périmée",
   "loading": "Chargement de la galaxie…",
   "empty": "Le coffre est vide : aucune étoile à afficher.",
+  "no_webgl": "Impossible de dessiner la galaxie : cet ordinateur ne fournit pas WebGL (carte graphique ou pilote trop ancien, ou machine virtuelle). « À valider » et les Réglages restent utilisables.",
   "help": "Glisser pour tourner · molette pour zoomer · clic sur une étoile ou un domaine de la légende pour le centrer · clic dans le vide pour revenir",
   "spacing": "Espacement des amas",
   "settings": "Réglages",

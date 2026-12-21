@@ -935,3 +935,25 @@ def test_navigateur_etoile_choisie_pendant_que_les_etoiles_se_posent(galaxy: Gal
     galaxy.check()
     expected = galaxy.focus_distance(node_id)
     assert galaxy.star_distance(node_id) < 1.5 * expected, "la caméra a quitté l'étoile choisie"
+
+
+def test_navigateur_sans_webgl(browser: Any, server: str) -> None:
+    """E58 : sans WebGL, un message remplace la galaxie ; la boîte « À valider » s'ouvre toujours."""
+    context = browser.new_context(viewport=VIEWPORT)
+    context.add_init_script("HTMLCanvasElement.prototype.getContext = function () { return null; };")
+    page = context.new_page()
+    page.set_default_timeout(30000 * SLOW)
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        page.goto(f"{server}/demo.html")
+        texts = page.evaluate("() => window.RADASTRA_DEMO.texts")
+        expect(page.locator("#status")).to_have_text(texts["no_webgl"])
+        page.locator("#inbox-toggle").click()
+        expect(page.locator("#inbox button.proposal").first).to_be_visible()
+        page.keyboard.press("Escape")
+        page.locator("#settings-toggle").click()
+        expect(page.locator("#settings")).to_be_visible()
+        assert errors == []
+    finally:
+        context.close()
