@@ -836,6 +836,9 @@ def _set_flat(galaxy: Galaxy, value: bool) -> None:
     box.check() if value else box.uncheck()
     page.locator("#settings-toggle").click()
     expect(page.locator("#settings")).to_be_hidden()
+    # Les étoiles se reposent, puis la caméra recadre la vue d'ensemble : sur une machine
+    # lente, ce recadrage arrivait après le geste du test et l'annulait.
+    page.wait_for_function("() => window.RADASTRA_DEBUG.framed()", timeout=FLIGHT_WAIT_MS * 3)
     galaxy.wait_still()
 
 

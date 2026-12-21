@@ -2028,7 +2028,7 @@
       })
       .graphData({ nodes: data.nodes, links: data.links });
 
-    if (window.RADASTRA_DEMO) window.RADASTRA_DEBUG = { graph: graph, focused: function () { return focused; }, hub: function () { return hub; }, targets: function () { return targets; }, targetOf: targetOf, angle: function () { return spinAngle; }, bloom: setBloom, domainFocus: function () { return domainFocus; }, brightness: brightness }; // démo seulement
+    if (window.RADASTRA_DEMO) window.RADASTRA_DEBUG = { graph: graph, focused: function () { return focused; }, hub: function () { return hub; }, targets: function () { return targets; }, targetOf: targetOf, angle: function () { return spinAngle; }, bloom: setBloom, domainFocus: function () { return domainFocus; }, brightness: brightness, framed: function () { return framed; } }; // démo seulement
     if (light) {
       graph.nodeThreeObject(starLights).nodeThreeObjectExtend(true);
       sky = buildSky();
