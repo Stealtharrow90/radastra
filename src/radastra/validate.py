@@ -143,16 +143,27 @@ def _corrected(correction: object, data: bytes, title: str, body: str) -> tuple[
     return new_title, text
 
 
-def _keep_change(config: Config, name: object, confirmed: object, today: date) -> dict | None:
-    """Applique une modification proposée (Z7) ; None si la proposition est une note nouvelle."""
-    from radastra.changes import apply_change, read_change
+def _link(config: Config, path: str) -> str:
+    """Nom de la note pour le journal ; son chemin si une autre note porte le même nom."""
+    stem = Path(path).stem
+    same = [p for p in config.vault_path.rglob("*.md") if p.stem.casefold() == stem.casefold()]
+    return stem if len(same) < 2 else f"{path.removesuffix('.md')}|{stem}"
+
+
+def _keep_change(config: Config, name: object, seen: object, confirmed: object, today: date) -> dict | None:
+    """Applique une modification proposée (Z7) ; None si la proposition est une note nouvelle.
+
+    `seen` : {"version", "note"}, empreintes de la proposition et de la note montrées dans la fenêtre.
+    """
+    from radastra.changes import added_text, apply_change, describe, read_change
 
     with _LOCK:
         source = proposal_file(config, name)
         if source is None:
             return None  # keep_proposal donne la réponse habituelle
         try:
-            meta = frontmatter.loads(source.read_bytes().decode("utf-8-sig")).metadata
+            raw = source.read_bytes()
+            meta = frontmatter.loads(raw.decode("utf-8-sig")).metadata
         except Exception:  # en-tête cassé : même chose
             return None
         try:
@@ -161,14 +172,16 @@ def _keep_change(config: Config, name: object, confirmed: object, today: date) -
             return {"status": "refused", "reason": "invalid"}
         if change is None:
             return None
+        if not isinstance(seen, dict) or seen.get("version") != hashlib.sha256(raw).hexdigest():
+            return {"status": "refused", "reason": "changed"}
         if confirmed is not True:
-            found = find_sensitive({"summary": change["new_summary"], "body": change["new"]})
+            found = find_sensitive({"summary": change["new_summary"], "body": added_text(describe(config, change))})
             if found:
                 return {"status": "sensitive", "found": found}
-        reason = apply_change(config, change, source, today)
+        reason = apply_change(config, change, source, today, seen.get("note"))
         if reason is not None:
             return {"status": "refused", "reason": reason}
-        logged = _log(config, Path(change["path"]).stem, "", today, key="validate.log_changed")
+        logged = _log(config, _link(config, change["path"]), "", today, key="validate.log_changed")
     return {"status": "kept", "path": change["path"], "log": logged, "changed": True}
 
 
@@ -187,7 +200,7 @@ def keep_proposal(config: Config, name: object, domain: object, new_domain: obje
     `message`), `too_long` et `failed`. Un refus ne change rien au coffre.
     """
     today = today or date.today()
-    change = _keep_change(config, name, confirmed, today)
+    change = _keep_change(config, name, correction, confirmed, today)
     if change is not None:
         return change
     if not isinstance(domain, str) or len(domain) > MAX_NAME or not DOMAIN.fullmatch(domain):
@@ -211,6 +224,11 @@ def keep_proposal(config: Config, name: object, domain: object, new_domain: obje
         except Exception:  # en-tête cassé, fichier illisible
             return {"status": "refused", "reason": "invalid"}
         body = post.content
+        if isinstance(correction, dict) and "title" not in correction:
+            # Gardée telle quelle : c'est bien le texte montré, pas un fichier réécrit depuis.
+            if correction.get("version") != hashlib.sha256(raw).hexdigest():
+                return {"status": "refused", "reason": "changed"}
+            correction = None
         if correction is not None:
             fixed = _corrected(correction, raw, title, body)
             if isinstance(fixed, dict):

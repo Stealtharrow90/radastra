@@ -162,3 +162,56 @@ def test_recherche_du_pont(tmp_path):
         "items": [{"path": "cuisine/Pain.md", "title": "Pain", "line": "Le levain est prêt."}]}
     for query in ("", "   ", '"', "AND", "x" * 201, None, 3):
         assert bridge.search_notes(query) == {"items": []}
+
+
+def test_plusieurs_dossiers_recents(place):
+    """B2 : un vrai fichier passe avant un dossier vide ; entre deux fichiers, le dernier utilisé."""
+    import os
+
+    data = place / "Local" / "Claude-Data"
+    make(data / "claude_aaa")
+    real = make(data / "claude_mmm", "{}")
+    assert connect.desktop_config_path() == real
+    newer = make(data / "claude_bbb", "{}")
+    os.utime(real, (1_000, 1_000))
+    assert connect.desktop_config_path() == newer
+    os.utime(newer, (500, 500))
+    assert connect.desktop_config_path() == real
+
+
+def test_reparer_garde_les_variables(place, tmp_path):
+    """B5 : seule RADASTRA_CONFIG est corrigée ; une configuration disparue est à réparer."""
+    command = str(place / "Programmes" / "Radastra" / "radastra.exe")
+    env = {"FOO": "1", "RADASTRA_CONFIG": str(tmp_path / "disparu.toml")}
+    path = make(place / "Roaming" / "Claude",
+                json.dumps({"mcpServers": {"radastra": {"command": command, "env": env}}}))
+    assert connect.status(None)["desktop"] == "broken"
+    assert connect.connect_desktop(None)["ok"] is True
+    entry = json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["radastra"]
+    assert entry == {"command": command, "env": {"FOO": "1"}}
+
+
+def test_echec_sans_reste(place, monkeypatch):
+    """B6 : si le remplacement échoue, le fichier temporaire (avec les clés des autres) est effacé."""
+    path = make(place / "Roaming" / "Claude", '{"mcpServers": {"x": {"env": {"CLE": "s"}}}}')
+
+    def refuse(self, target):
+        raise PermissionError(target)
+
+    monkeypatch.setattr(Path, "replace", refuse)
+    assert connect.connect_desktop(None)["failed"] is True
+    assert not list(path.parent.glob("*.radastra-tmp"))
+    assert path.read_text(encoding="utf-8") == '{"mcpServers": {"x": {"env": {"CLE": "s"}}}}'
+
+
+@pytest.mark.skipif(connect.os.name == "nt", reason="droits et liens POSIX")
+def test_droits_et_lien_gardes(place, tmp_path):
+    """B4 : mêmes droits pour le fichier et sa copie ; un lien reste un lien."""
+    real = tmp_path / "dotfiles.json"
+    real.write_text("{}", encoding="utf-8")
+    real.chmod(0o600)
+    link = make(place / "Roaming" / "Claude")
+    link.symlink_to(real)
+    assert connect.connect_desktop(None)["ok"] is True
+    assert link.is_symlink() and "radastra" in real.read_text(encoding="utf-8")
+    assert all(p.stat().st_mode & 0o777 == 0o600 for p in [real, *backups(real)])

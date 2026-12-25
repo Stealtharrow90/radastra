@@ -391,5 +391,10 @@
   "ui.inbox_change_apply": "Appliquer",
   "ui.inbox_change_done": "« {{title}} » est modifiée.",
   "ui.inbox_err_stale": "La note a changé depuis : cette modification ne s'applique plus. Refuse-la, puis redemande-la à Claude si besoin.",
-  "ui.inbox_err_note_missing": "La note à modifier est introuvable ou illisible."
+  "ui.inbox_err_note_missing": "La note à modifier est introuvable ou illisible.",
+  "change.too_long": "Cette note est trop longue pour être modifiée ainsi.",
+  "change.odd_characters": "Ce texte contient des caractères spéciaux qui ne peuvent pas être gardés.",
+  "ui.inbox_hidden": "Ce texte contient des caractères invisibles, montrés ici entre crochets. Ne le garde que si tu sais pourquoi ils sont là.",
+  "ui.inbox_err_note_changed": "La note vient de changer. Relis l'avant et l'après, puis applique si cela te va toujours.",
+  "ui.search_newer": "Des notes plus récentes ne sont pas encore dans la galaxie."
 }

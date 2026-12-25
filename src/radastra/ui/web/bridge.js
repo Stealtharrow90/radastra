@@ -136,9 +136,10 @@ window.RadastraBridge = {
   // correction : null, ou { title, body, version } (V9, V10) ; confirmed : « Garder quand même » (V12).
   keepProposal: function (file, domain, newDomain, correction, confirmed) {
     if (window.pywebview && window.pywebview.api && window.pywebview.api.keep_proposal) {
-      var fixed = correction ? {
-        title: String(correction.title), body: String(correction.body), version: String(correction.version)
-      } : null;
+      // Avec un titre : une correction. Sans titre : seulement les empreintes de ce qui a été montré.
+      var fixed = !correction ? null : correction.title === undefined
+        ? { version: String(correction.version), note: String(correction.note || "") }
+        : { title: String(correction.title), body: String(correction.body), version: String(correction.version) };
       return window.pywebview.api.keep_proposal(String(file), String(domain), newDomain === true, fixed,
         confirmed === true);
     }

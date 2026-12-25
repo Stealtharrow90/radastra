@@ -13,6 +13,7 @@ commande à copier.
 import json
 import os
 import shlex
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -43,11 +44,16 @@ def config_candidates() -> list[Path]:
 def desktop_config_path() -> Path | None:
     """Le fichier que Claude de bureau lit ; None si l'application n'a jamais été ouverte ici (B2)."""
     candidates = config_candidates()
-    for path in candidates:
-        # « Claude-Data » n'existe qu'avec les versions récentes, qui ne lisent plus les anciennes places.
-        if path.is_file() or (path.parent.parent.name == "Claude-Data" and path.parent.is_dir()):
-            return path
-    return next((path for path in candidates if path.parent.is_dir()), None)
+    # « Claude-Data » n'existe qu'avec les versions récentes, qui ne lisent plus les anciennes places.
+    recent = [path for path in candidates if path.parent.parent.name == "Claude-Data"]
+    for group in (recent, [path for path in candidates if path not in recent]):
+        files = [path for path in group if path.is_file()]
+        if files:  # plusieurs installations : celle qui a servi en dernier
+            return max(files, key=lambda path: path.stat().st_mtime) if group is recent else files[0]
+        folders = [path for path in group if path.parent.is_dir()]
+        if folders:
+            return max(folders, key=lambda path: path.parent.stat().st_mtime) if group is recent else folders[0]
+    return None
 
 
 def server_command() -> str | None:
@@ -92,6 +98,10 @@ def _works(entry) -> bool:
     command = entry.get("command") if isinstance(entry, dict) else None
     if not isinstance(command, str) or not command:
         return False
+    env = entry.get("env")
+    chosen = env.get("RADASTRA_CONFIG") if isinstance(env, dict) else None
+    if isinstance(chosen, str) and Path(chosen).is_absolute() and not Path(chosen).is_file():
+        return False  # configuration déplacée : le serveur ne démarrerait pas
     return not Path(command).is_absolute() or Path(command).is_file()
 
 
@@ -120,11 +130,21 @@ def status(config_file: Path | None) -> dict:
     result["path"] = str(path)
     try:
         servers = _read(path).get("mcpServers", {})
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {**result, "desktop": "unreadable"}
     if SERVER not in servers:
         return {**result, "desktop": "off"}
     return {**result, "desktop": "on" if _works(servers[SERVER]) else "broken"}
+
+
+def _write_private(target: Path, data: bytes, like: Path) -> None:
+    """Écrit un fichier avec les droits de `like` : il peut contenir les clés d'autres serveurs."""
+    target.unlink(missing_ok=True)  # reste d'un essai interrompu
+    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    with open(descriptor, "wb") as file:
+        file.write(data)
+    if like.exists():
+        shutil.copymode(like, target)
 
 
 def connect_desktop(config_file: Path | None) -> dict:
@@ -132,25 +152,31 @@ def connect_desktop(config_file: Path | None) -> dict:
     before = status(config_file)
     if before["desktop"] not in ("off", "broken"):
         return {"ok": before["desktop"] == "on", **before}
-    path = Path(before["path"])
+    path = Path(before["path"]).resolve()  # à travers un lien : le lien reste un lien
+    temporary = path.with_name(path.name + ".radastra-tmp")
     try:
         data = _read(path)
         servers = data.setdefault("mcpServers", {})
         entry = server_entry(before["command"], config_file)
         old = servers.get(SERVER)
         if isinstance(old, dict):  # réparation : les autres réglages de l'entrée sont gardés
-            kept = {key: value for key, value in old.items() if key not in ("command", "args")}
-            entry = {**kept, **entry}
+            kept = {key: value for key, value in old.items() if key not in ("command", "args", "env")}
+            env = old.get("env") if isinstance(old.get("env"), dict) else {}
+            env = {key: value for key, value in env.items() if key != "RADASTRA_CONFIG"} | entry.get("env", {})
+            entry = {**kept, "command": entry["command"], **({"env": env} if env else {})}
         servers[SERVER] = entry
         text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
         if path.exists():
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             backup = path.with_name(f"{path.name}{BACKUP_SUFFIX}-{stamp}")
-            backup.write_bytes(path.read_bytes())
-        temporary = path.with_name(path.name + ".radastra-tmp")
-        temporary.write_text(text, encoding="utf-8", newline="\n")
+            _write_private(backup, path.read_bytes(), like=path)
+        _write_private(temporary, text.encode("utf-8"), like=path)
         temporary.replace(path)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
+        try:
+            temporary.unlink(missing_ok=True)  # il contient peut-être des clés : rien ne traîne
+        except OSError:
+            pass
         return {"ok": False, **status(config_file), "failed": True}
     after = status(config_file)
     return {"ok": after["desktop"] == "on", **after}

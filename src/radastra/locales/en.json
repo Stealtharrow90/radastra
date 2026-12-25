@@ -391,5 +391,10 @@
   "ui.inbox_change_apply": "Apply",
   "ui.inbox_change_done": "“{{title}}” has been changed.",
   "ui.inbox_err_stale": "The note has changed since: this change no longer applies. Refuse it, then ask Claude again if needed.",
-  "ui.inbox_err_note_missing": "The note to change is missing or cannot be read."
+  "ui.inbox_err_note_missing": "The note to change is missing or cannot be read.",
+  "change.too_long": "This note is too long to be changed this way.",
+  "change.odd_characters": "This text contains special characters that cannot be kept.",
+  "ui.inbox_hidden": "This text contains invisible characters, shown here in brackets. Keep it only if you know why they are there.",
+  "ui.inbox_err_note_changed": "The note has just changed. Read the text before and after again, then apply if you still agree.",
+  "ui.search_newer": "Newer notes are not in the galaxy yet."
 }

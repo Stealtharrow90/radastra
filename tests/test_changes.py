@@ -41,8 +41,14 @@ def propose(config: Config, old: str = OLD, new: str = NEW, **more) -> str:
                                   old, new, now=NOW, **more)
 
 
-def keep(config: Config, name: str, **more) -> dict:
-    return validate.keep_proposal(config, name, "", today=TODAY, **more)
+def seen(config: Config, name: str) -> dict:
+    """Ce que la fenêtre renvoie au clic : les empreintes de ce qu'elle a montré."""
+    (item,) = [i for i in pending_proposals(config)["items"] if i["file"] == name]
+    return {"version": item["version"], "note": item.get("change", {}).get("version", "")}
+
+
+def keep(config: Config, name: str, view: dict | None = None, **more) -> dict:
+    return validate.keep_proposal(config, name, "", today=TODAY, correction=view or seen(config, name), **more)
 
 
 def shown(config: Config) -> dict:
@@ -218,3 +224,97 @@ async def test_outil(config: Config, remote: bool) -> None:
     assert "pas dans le texte" in refused.content[0].text
     assert note(config).read_text(encoding="utf-8") == NOTE
     assert len(pending_proposals(config)["items"]) == 1
+
+
+def test_note_changee_sous_les_yeux(config: Config) -> None:
+    """Z7 : le passage est encore là, mais autour le sens a changé : on remontre avant d'écrire."""
+    name = propose(config, "tous les deux jours.\n- Au", "tous les jours.\n- Au")
+    view = seen(config, name)
+    later = NOTE.replace("- Nourrir tous", "- Ne jamais nourrir tous")
+    note(config).write_text(later, encoding="utf-8")
+    assert keep(config, name, view) == {"status": "refused", "reason": "note_changed"}
+    assert note(config).read_text(encoding="utf-8") == later
+    assert keep(config, name)["status"] == "kept"  # après avoir relu
+
+
+def test_proposition_reecrite_apres_affichage(config: Config) -> None:
+    """Z7 : le fichier de la proposition a changé depuis : rien n'est écrit. Sans empreinte non plus."""
+    name = propose(config)
+    view = seen(config, name)
+    path = config.vault_path / config.inbox_folder / name
+    path.write_text(path.read_text(encoding="utf-8").replace("tous les jours", "PAS VU"), encoding="utf-8")
+    assert keep(config, name, view) == {"status": "refused", "reason": "changed"}
+    assert validate.keep_proposal(config, name, "", today=TODAY) == {"status": "refused", "reason": "changed"}
+    assert note(config).read_text(encoding="utf-8") == NOTE
+
+
+@pytest.mark.parametrize("summary", ["|\n\n  Un texte.", "un\n\n  deux", '"un\ndeux"', "un\n  deux", ">\n  un"])
+def test_resume_sur_plusieurs_lignes(config: Config, summary: str) -> None:
+    """Z3 : aucune forme de résumé sur plusieurs lignes ne casse l'en-tête."""
+    text = NOTE.replace('"Nourri tous les deux jours."', summary)
+    note(config).write_text(text, encoding="utf-8")
+    with pytest.raises(ProposalRefused):
+        propose(config, "", "", new_summary="Neuf.")
+    assert note(config).read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize("path", ["cuisine/../cuisine/Levain.md", "cuisine/./Levain.md"])
+def test_chemin_ecrit_autrement(config: Config, path: str) -> None:
+    """Z4 : le chemin gardé est celui de la galaxie, sinon la modification serait inapplicable."""
+    name = propose(config, path=path)
+    assert shown(config)["change"]["path"] == "cuisine/Levain.md"
+    assert keep(config, name)["status"] == "kept"
+
+
+def test_chemin_avec_d_autres_majuscules(config: Config) -> None:
+    """Z4 : même chose là où le disque ignore les majuscules (Windows, macOS)."""
+    if not (config.vault_path / "CUISINE" / "levain.md").exists():
+        pytest.skip("disque sensible aux majuscules")
+    name = propose(config, path="CUISINE/levain.md")
+    assert name.endswith(" Levain.md")
+    assert keep(config, name)["status"] == "kept"
+
+
+def test_note_trop_longue(config: Config) -> None:
+    """Z2 : refusé au dépôt, pas au moment d'appliquer."""
+    from radastra.ui.reader import MAX_BODY as NOTE_MAX
+
+    note(config).write_text(NOTE + "a" * NOTE_MAX, encoding="utf-8")
+    with pytest.raises(ProposalRefused, match="trop longue"):
+        propose(config)
+
+
+def test_caractere_que_yaml_ne_garde_pas(config: Config) -> None:
+    """Z2 : ce qui serait déposé n'est pas ce qui a été demandé : refus."""
+    with pytest.raises(ProposalRefused):
+        propose(config, new="a\x85b")
+
+
+def test_secret_complete_au_milieu_d_une_ligne(config: Config) -> None:
+    """Z8 : l'alerte lit les lignes entières, pas seulement le morceau ajouté."""
+    note(config).write_text(NOTE + "mot de passe : a changer\n", encoding="utf-8")
+    name = propose(config, "a changer", "Tr0ub4dor&3xyz")
+    assert keep(config, name)["status"] == "sensitive"
+
+
+def test_deux_notes_du_meme_nom(config: Config) -> None:
+    """Z7 : le journal dit laquelle a été modifiée."""
+    keep(config, propose(config))
+    (config.vault_path / "cuisine" / "vieux").mkdir()
+    (config.vault_path / "cuisine" / "vieux" / "Levain.md").write_text(NOTE, encoding="utf-8")
+    keep(config, propose(config, path="cuisine/vieux/Levain.md"))
+    log = (config.vault_path / "_systeme" / "log.md").read_text(encoding="utf-8")
+    assert "[[Levain]]" in log and "[[cuisine/vieux/Levain|Levain]]" in log
+
+
+def test_coffre_lu_une_seule_fois(config: Config, monkeypatch) -> None:
+    """Z5 : dix modifications en attente ne relisent pas dix fois le coffre."""
+    from radastra.ui import reader
+
+    for _ in range(10):
+        propose(config)
+    calls = []
+    original = reader.galaxy_paths
+    monkeypatch.setattr(reader, "galaxy_paths", lambda c: calls.append(1) or original(c))
+    assert len(pending_proposals(config)["items"]) == 10
+    assert len(calls) == 1

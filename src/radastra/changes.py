@@ -41,11 +41,26 @@ def _load(file: Path) -> tuple[bytes, str, str]:
 
 
 def _summary(header: str) -> str | None:
-    """Résumé actuel, seulement s'il tient sur une ligne simple à remplacer."""
-    if not reader.has_simple_summary(header):
+    """Résumé actuel, seulement si on peut le remplacer sans toucher au reste."""
+    if reader.replace_summary(header, "x") is None:
         return None
     value = frontmatter.loads(header).metadata.get("summary")
     return value if isinstance(value, str) else None
+
+
+def _galaxy_path(config: Config, file: Path) -> str:
+    """Chemin de la note tel que la galaxie l'écrit ; ValueError si elle n'y est pas (Z4).
+
+    L'assistant peut l'avoir écrit avec d'autres majuscules, un « .. » ou d'autres accents.
+    """
+    known = reader.galaxy_paths(config)
+    path = file.resolve().relative_to(config.vault_path.resolve()).as_posix()
+    if path in known:
+        return path
+    for other in known:
+        if other.casefold().endswith(file.suffix) and (config.vault_path / other).samefile(file):
+            return other
+    raise ValueError("path")
 
 
 def propose_change(config: Config, path: str, reason: str, old_text: str = "", new_text: str = "",
@@ -56,6 +71,7 @@ def propose_change(config: Config, path: str, reason: str, old_text: str = "", n
     try:
         file = vault.note_file(config, path)
         _, header, body = _load(file)
+        target = _galaxy_path(config, file)
     except (vault.NoteNotFound, OSError, ValueError) as error:  # absente et interdite : même réponse
         raise ProposalRefused(t("note.not_found", path=path)) from error
     inbox.check_fields(reason, new, "", [])
@@ -65,7 +81,9 @@ def propose_change(config: Config, path: str, reason: str, old_text: str = "", n
         raise ProposalRefused(t("change.nothing"))
     if old and body.count(old) != 1:
         raise ProposalRefused(t("change.many" if old in body else "change.absent"))
-    change = {"path": file.relative_to(config.vault_path).as_posix(), "old": old, "new": new,
+    if len(body) - len(old) + len(new) > reader.MAX_BODY:
+        raise ProposalRefused(t("change.too_long"))
+    change = {"path": target, "old": old, "new": new,
               "old_summary": "", "new_summary": ""}
     if new_summary:
         inbox.check_fields(new_summary, "", "", [])
@@ -76,7 +94,7 @@ def propose_change(config: Config, path: str, reason: str, old_text: str = "", n
             change["old_summary"], change["new_summary"] = current, new_summary
     if old == new and not change["new_summary"]:
         raise ProposalRefused(t("change.nothing"))
-    title = file.stem
+    title = PurePosixPath(target).stem
     origin = "assistant de cet ordinateur via Radastra" if local else "claude.ai via le connecteur Radastra"
     parents = PurePosixPath(change["path"]).parts[:-1]
     properties = {
@@ -88,6 +106,8 @@ def propose_change(config: Config, path: str, reason: str, old_text: str = "", n
     data = f"---\n{dumped}---\n# {title}\n\n{reason}\n".encode("utf-8")
     if len(data) > MAX_FILE_BYTES:
         raise ProposalRefused(t("inbox.body_too_long", maximum=MAX_BODY))
+    if read_change(frontmatter.loads(data.decode("utf-8")).metadata) != change:
+        raise ProposalRefused(t("change.odd_characters"))  # YAML ne garde pas U+0085 tel quel
     # 50 caractères au plus : avec la date et le suffixe, le nom reste permis sur tous les systèmes (W5).
     return inbox.deposit_checked(config, f"{now:%Y-%m-%d %H%M%S} {title[:50].rstrip(' .')}", data)
 
@@ -142,17 +162,21 @@ def _rows(change: dict, body: str) -> list[dict]:
     return [{"kind": kind, "text": line} for kind, line in rows]
 
 
-def describe(config: Config, change: dict) -> dict:
-    """Ce que la fenêtre montre : la note visée, l'état et les lignes (Z5, Z6). Lecture seule."""
-    result = {"path": change["path"], "status": "stale", "rows": [],
+def describe(config: Config, change: dict, known: set[str] | None = None) -> dict:
+    """Ce que la fenêtre montre : la note visée, l'état et les lignes (Z5, Z6). Lecture seule.
+
+    `version` : empreinte de la note lue ; « Appliquer » la renvoie (Z7).
+    """
+    result = {"path": change["path"], "status": "stale", "rows": [], "version": "",
               "old_summary": change["old_summary"], "new_summary": change["new_summary"]}
-    file = reader.galaxy_file(config, change["path"])
+    file = reader.galaxy_file(config, change["path"], known)
     if file is None:
         return {**result, "status": "missing"}
     try:
-        _, header, body = _load(file)
+        data, header, body = _load(file)
     except (OSError, ValueError):
         return {**result, "status": "missing"}
+    result["version"] = reader.version_of(data)
     if _apply(change, header, body) is None:
         # L'ancien et le nouveau passages restent lisibles, sans contexte.
         rows = [("old", line) for line in change["old"].split("\n")] if change["old"] else []
@@ -161,8 +185,16 @@ def describe(config: Config, change: dict) -> dict:
     return {**result, "status": "ready", "rows": _rows(change, body)}
 
 
-def apply_change(config: Config, change: dict, source: Path, today: date) -> str | None:
-    """Écrit la note, puis retire la proposition (Z7). Renvoie None, ou la raison du refus."""
+def added_text(view: dict) -> str:
+    """Lignes ajoutées, entières : un secret complété au milieu d'une ligne se voit (Z8)."""
+    return "\n".join(row["text"] for row in view["rows"] if row["kind"] == "new")
+
+
+def apply_change(config: Config, change: dict, source: Path, today: date, seen: object) -> str | None:
+    """Écrit la note, puis retire la proposition (Z7). Renvoie None, ou la raison du refus.
+
+    `seen` : empreinte de la note montrée à la personne.
+    """
     file = reader.galaxy_file(config, change["path"])
     if file is None:
         return "note_missing"
@@ -173,10 +205,12 @@ def apply_change(config: Config, change: dict, source: Path, today: date) -> str
     new = _apply(change, header, body)
     if new is None:
         return "stale"
+    if reader.version_of(data) != seen:
+        return "note_changed"
     saved = reader.save_note(config, change["path"], new, reader.version_of(data), today=today,
                              summary=change["new_summary"] or None)
     if not saved["saved"]:
-        return "stale" if saved["reason"] == "changed" else "failed"
+        return "note_changed" if saved["reason"] == "changed" else "failed"
     try:
         source.unlink()
     except OSError:  # la proposition reste : la note reprend son texte, pour ne pas l'appliquer deux fois

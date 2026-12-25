@@ -30,6 +30,14 @@ window.RadastraSearch = (function () {
     results.replaceChildren();
     if (!query) return;
     var known = items.filter(function (item) { return nodes[item.path]; });
+    if (known.length < items.length) { // notes créées depuis l'ouverture : pas encore d'étoile
+      results.appendChild(el("p", "hint", texts.search_newer));
+      var reload = el("button", "reload", texts.inbox_refresh);
+      reload.type = "button";
+      reload.addEventListener("click", function () { window.location.reload(); });
+      results.appendChild(reload);
+      if (!known.length) return;
+    }
     if (!known.length) {
       results.appendChild(el("p", "empty", texts.search_none));
       return;
@@ -51,12 +59,16 @@ window.RadastraSearch = (function () {
     results.appendChild(list);
   }
 
-  function ask() {
+  // `then` : appelé quand la réponse à cette recherche-ci est affichée.
+  function ask(then) {
+    window.clearTimeout(timer);
     var query = field.value.trim();
     var number = ++asked; // une réponse en retard ne remplace jamais la plus récente
     if (!query) { show([], ""); return; }
     window.RadastraBridge.searchNotes(query).then(function (answer) {
-      if (number === asked) show((answer && answer.items) || [], query);
+      if (number !== asked) return;
+      show((answer && answer.items) || [], query);
+      if (then) then();
     }, function () {
       if (number === asked) show([], query);
     });
@@ -73,12 +85,14 @@ window.RadastraSearch = (function () {
     field.spellcheck = false;
     field.addEventListener("input", function () {
       window.clearTimeout(timer);
-      timer = window.setTimeout(ask, WAIT_MS);
+      timer = window.setTimeout(function () { ask(); }, WAIT_MS);
     });
     field.addEventListener("keydown", function (event) {
       if (event.key !== "Enter") return;
-      var first = results.querySelector("button.proposal");
-      if (first) first.click();
+      ask(function () { // Entrée tapée vite : on attend les résultats de ces mots-là
+        var first = results.querySelector("button.proposal");
+        if (first) first.click();
+      });
     });
     box.appendChild(field);
     results = el("div", "search-results");

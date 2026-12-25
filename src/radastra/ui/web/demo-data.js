@@ -988,6 +988,9 @@ window.RADASTRA_DEMO = {
   }
  ],
  "texts": {
+  "inbox_hidden": "Ce texte contient des caractères invisibles, montrés ici entre crochets. Ne le garde que si tu sais pourquoi ils sont là.",
+  "inbox_err_note_changed": "La note vient de changer. Relis l'avant et l'après, puis applique si cela te va toujours.",
+  "search_newer": "Des notes plus récentes ne sont pas encore dans la galaxie.",
   "inbox_change": "Modification",
   "inbox_change_old": "Retiré :",
   "inbox_change_new": "Ajouté :",

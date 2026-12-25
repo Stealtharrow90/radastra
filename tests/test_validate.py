@@ -428,7 +428,7 @@ def test_confirmation_stricte(config: Config) -> None:
 def test_page_correction_et_alerte() -> None:
     """V9, V11, V12 : la page envoie la correction avec « Garder », montre l'alerte et demande « Garder quand même »."""
     assert 'var fix = el("button", "fix", texts.inbox_edit);' in INBOX_JS
-    assert "var correction = dirty() ? { title: editing.title.value, body: editing.body.value, version: item.version } : null;" in INBOX_JS
+    assert "var correction = dirty() ? { title: editing.title.value, body: editing.body.value, version: item.version }" in INBOX_JS
     assert 'status === "sensitive"' in INBOX_JS and "send(newDomain, true)" in INBOX_JS
     assert "texts.inbox_sensitive.replace" in INBOX_JS
     assert "if (!value && dirty()) { leave(function () { open(false); }); return; }" in INBOX_JS

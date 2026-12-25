@@ -1119,7 +1119,7 @@ def test_a_valider_page() -> None:
     """E36 : bouton, panneau, texte toujours posé en texte ; l'affichage n'écrit rien."""
     inbox_js = (WEB / "inbox.js").read_text(encoding="utf-8")
     assert "if (text !== undefined) node.textContent = text;" in inbox_js
-    assert 'el("pre", "body", item.too_big ? texts.inbox_too_big : item.body)' in inbox_js
+    assert 'el("pre", "body", item.too_big ? texts.inbox_too_big : reveal(item.body))' in inbox_js
     assert 'toggle().textContent = texts.inbox + " (" + count + ")";' in inbox_js
     assert "setCount(data.items.length + (data.more || 0));" in inbox_js
     assert "    if (value) refresh();" in inbox_js  # relu à chaque ouverture

@@ -287,8 +287,11 @@ def pending_proposals(config: Config) -> dict:
     par la date). Le texte est renvoyé tel quel : c'est la page qui l'affiche
     comme du texte, jamais comme du HTML (E7).
     """
-    from radastra.changes import describe, read_change  # import tardif : changes.py importe ce module
+    from radastra.changes import added_text, describe, read_change  # import tardif : changes.py importe ce module
 
+    from radastra.ui.reader import galaxy_paths
+
+    known: set[str] | None = None
     folder = config.inbox_folder
     result = {"folder": folder, "items": [], "unavailable": False, "more": 0}
     if not (config.vault_path / folder).exists():
@@ -324,8 +327,9 @@ def pending_proposals(config: Config) -> dict:
                 item["body"] = post.content
                 change = read_change(meta)
                 if change is not None:  # modification d'une note existante (section 32)
-                    item["body"] = change["new"]  # l'alerte secrets porte sur le texte ajouté
-                    item["change"] = describe(config, change)
+                    known = galaxy_paths(config) if known is None else known  # une seule lecture du coffre
+                    item["change"] = describe(config, change, known)
+                    item["body"] = added_text(item["change"])  # l'alerte secrets porte sur ces lignes
                 item["sensitive"] = find_sensitive({**item, "summary": f"{item['summary']}\n{change['new_summary']}"}
                                                    if change else item)  # V11 : prévient, ne bloque pas
         except Exception:  # fichier illisible ou en-tête cassé : listé par son nom, sans texte
