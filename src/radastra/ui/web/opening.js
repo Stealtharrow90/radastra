@@ -31,21 +31,23 @@ window.RadastraOpening = (function () {
     return { radius: 19.38 / width, y: -0.515625 * left / width * H / 2 }; // y : écart au centre
   }
 
+  // Pendant la plongée, l'étoile ne bouge pas à l'écran et la galaxie derrière non plus :
+  // la caméra avance tout droit. (Dans la vidéo, l'étoile glisse vers le milieu : on compense.)
   function place(d) {
     var w = window.innerWidth, h = window.innerHeight;
     // Tout le logo reste visible ; pendant la plongée, l'image s'étend jusqu'à couvrir la fenêtre.
     var whole = Math.min(h / H, w / (W * 0.58)), cover = Math.max(h / H, w / W);
-    var scale = whole + (cover - whole) * smooth(d * 2);
-    video.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+    var base = whole + (cover - whole) * smooth(d * 2);
+    var star = core(d), y = core(0).y * base; // y : place de l'étoile à l'écran, écart au centre
+    var scale = base * Math.max(1, (H / 2 - core(0).y) / (H / 2 - star.y)); // le bas de l'image reste couvert
+    video.style.transform = "translate(-50%, -50%) translate(0, " + (y - star.y * scale) + "px) scale(" + scale + ")";
     if (d <= 0) return;
-    var star = core(d), radius = star.radius * scale, y = star.y * scale;
+    var radius = star.radius * scale;
     var hole = "radial-gradient(circle at 50% " + (h / 2 + y) + "px, rgba(0,0,0," + (1 - smooth(d / 0.3)) + ") " +
       radius * 0.885 + "px, #000 " + radius * 0.985 + "px)";
     root.style.webkitMaskImage = hole;
     root.style.maskImage = hole;
     root.style.opacity = String(1 - smooth((d - 0.85) / 0.15));
-    // La galaxie, d'abord centrée sur l'étoile, glisse vers le milieu ; son arrivée (E29) la fait grandir.
-    document.getElementById("galaxy").style.transform = "translate(0, " + y * (1 - smooth((d - 0.6) / 0.3)) + "px)";
   }
 
   function release() { // la galaxie commence son arrivée (E29)
@@ -58,7 +60,6 @@ window.RadastraOpening = (function () {
     if (done) return;
     done = true;
     document.removeEventListener("keydown", onKey, true);
-    document.getElementById("galaxy").style.transform = "";
     video.pause();
     if (fade) {
       root.style.transition = "opacity " + FADE_MS + "ms";

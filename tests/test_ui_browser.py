@@ -1040,10 +1040,35 @@ def test_animation_du_logo_puis_galaxie(opening_page: Any) -> None:
     # La plongée a bien lieu : la fenêtre ronde s'ouvre sur la galaxie.
     page.wait_for_function("() => { const o = document.getElementById('opening'); return o && o.style.maskImage; }")
     _wait_opened(page)
-    assert page.evaluate("() => document.getElementById('galaxy').style.transform") == ""
     page.wait_for_function("() => window.RADASTRA_DEBUG.framed()")
     page.locator("#settings-toggle").click()
     expect(page.locator("#logo-opening")).to_be_checked()
+
+
+def test_animation_du_logo_sans_mouvement_vertical(browser: Any, server: str) -> None:
+    """E60 : à la traversée de l'étoile, ni elle ni la galaxie ne glissent (la caméra semblait se lever)."""
+    context = browser.new_context(viewport=VIEWPORT)
+    context.add_init_script("""
+        window.path = [];
+        (function look() {
+          const o = document.getElementById('opening'), g = document.getElementById('galaxy');
+          const hole = o && /at 50% ([-\\d.]+)px/.exec(o.style.maskImage || '');
+          if (hole && g) path.push([parseFloat(hole[1]), g.getBoundingClientRect().top]);
+          requestAnimationFrame(look);
+        })();
+    """)
+    page = context.new_page()
+    page.set_default_timeout(30000 * SLOW)
+    page.goto(f"{server}/demo.html", wait_until="commit")
+    page.wait_for_function("() => window.path.length > 0")
+    _wait_opened(page)
+    path = page.evaluate("() => window.path")
+    context.close()
+    assert len(path) >= 3
+    stars, galaxies = zip(*path)
+    assert max(galaxies) == min(galaxies)
+    # L'image s'étend un peu en début de plongée si la fenêtre n'a pas ses proportions.
+    assert max(stars) - min(stars) < VIEWPORT["height"] * 0.03
 
 
 @pytest.mark.parametrize("gesture", ["clic", "touche"])
