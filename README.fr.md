@@ -15,7 +15,7 @@ Radastra donne à Claude une mémoire faite de vos propres notes Markdown, sur v
 ## Ce que vous y gagnez
 
 - **Vous voyez ce que Claude a lu.** Les notes lues ces deux dernières heures sont entourées dans la galaxie et listées sous « Lu par Claude ».
-- **Vous décidez ce qu'il garde.** Une note proposée par Claude attend dans « À valider » : « Garder », « Corriger » ou « Refuser ». Ce qui ressemble à un mot de passe ou à une clé est signalé avant.
+- **Vous décidez ce qu'il garde.** Une note proposée par Claude attend dans « À valider » : « Garder », « Corriger » ou « Refuser ». Ce qui ressemble à un mot de passe ou à une clé est signalé avant. Pour l'instant, vous y collez vous-même les propositions de Claude ; elles n'arrivent toutes seules que depuis claude.ai, avec l'[accès à distance](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/acces-a-distance.md).
 - **Tout reste à vous.** Des fichiers Markdown ordinaires, lisibles avec ou sans [Obsidian](https://obsidian.md). Un coffre Obsidian existant marche tel quel.
 - **Claude lit peu.** D'abord un court « réveil », puis le sommaire d'un domaine, puis seulement les notes utiles.
 - **Pas de page blanche.** « Importer ce que Claude sait de moi » prépare un message pour claude.ai ; vous collez la réponse dans « À valider » et gardez ce qui est juste.
