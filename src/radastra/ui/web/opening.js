@@ -38,12 +38,12 @@ window.RadastraOpening = (function () {
 
   // Pendant la plongée, la caméra avance tout droit : l'étoile reste pile devant le centre de la
   // galaxie. (Dans la vidéo, elle glisse vite vers le milieu : on compense.)
-  function place(d) {
+  function place(d, now) { // now : heure de l'image
     var w = window.innerWidth, h = window.innerHeight;
     // Pendant la plongée, l'image s'étend jusqu'à couvrir la fenêtre.
     var whole = wholeScale(), cover = Math.max(h / H, w / W);
     var base = whole + (cover - whole) * smooth(d * 2);
-    var star = core(d), y = follow ? follow() : core(0).y * whole; // place de l'étoile à l'écran, écart au centre
+    var star = core(d), y = follow ? follow(now) : core(0).y * whole; // place de l'étoile à l'écran, écart au centre
     var scale = base * Math.max(1, (H / 2 - y / base) / (H / 2 - star.y), (H / 2 + y / base) / (H / 2 + star.y)); // haut et bas de l'image restent couverts
     video.style.transform = "translate(-50%, -50%) translate(0, " + (y - star.y * scale) + "px) scale(" + scale + ")";
     if (d <= 0) return;
@@ -79,7 +79,7 @@ window.RadastraOpening = (function () {
     if (ready) release(); // sinon ready() s'en charge
   }
 
-  function step() {
+  function step(now) {
     if (done) return;
     var t = video.currentTime, waited = performance.now() - started;
     if ((t === 0 && waited > STALL_MS) || (!ready && waited > WAIT_MS)) { finish(true); return; }
@@ -94,7 +94,7 @@ window.RadastraOpening = (function () {
     }
     var d = diving ? (t - DIVE) / (END - DIVE) : 0;
     if (d >= 1 || video.ended) { finish(false); return; }
-    place(d);
+    place(d, now);
     window.requestAnimationFrame(step);
   }
 

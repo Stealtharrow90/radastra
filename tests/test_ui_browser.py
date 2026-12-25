@@ -1076,7 +1076,7 @@ def test_animation_du_logo_camera_tout_droit(browser: Any, server: str) -> None:
     heart = page.evaluate("() => window.RADASTRA_DEBUG.graph.controls().target.toArray()")
     fov = page.evaluate("() => window.RADASTRA_DEBUG.graph.camera().fov")
     context.close()
-    assert len(path) >= 3
+    assert path  # deux ou trois images seulement sur une machine lente
     first = path[0]["turn"]
     half = VIEWPORT["height"] / 2
     for step in path:
@@ -1084,7 +1084,7 @@ def test_animation_du_logo_camera_tout_droit(browser: Any, server: str) -> None:
         # Place du cœur de la galaxie à l'écran : écart à la visée, rapporté à la distance.
         gap, distance = math.dist(step["at"], heart), math.dist(step["position"], step["at"])
         galaxy_y = half - gap / distance / math.tan(math.radians(fov / 2)) * half
-        assert step["star"] == pytest.approx(galaxy_y, abs=6)  # une image d'écart au plus
+        assert step["star"] == pytest.approx(galaxy_y, abs=1)
     assert path[0]["star"] < half * 0.7  # l'étoile est bien dans le haut de la fenêtre
 
 

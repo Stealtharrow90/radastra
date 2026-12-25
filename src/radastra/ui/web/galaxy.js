@@ -1550,10 +1550,11 @@
     var perPixel = Math.tan((camera.fov * Math.PI) / 360) / (window.innerHeight / 2);
     var side = new THREE.Vector3().crossVectors(camera.up, toCamera);
     var shift = side.cross(toCamera).normalize().multiplyScalar(-starY * perPixel * toCamera.length() * far); // vers le bas
-    function left() { var k = Math.min(1, (performance.now() - id) / duration); return (1 - k) * (1 - k); }
-    function move() {
+    // `now` : l'heure de l'image, la même pour l'étoile et la caméra, même sur un PC lent.
+    function left(now) { var k = Math.min(1, Math.max(0, (now - id) / duration)); return (1 - k) * (1 - k); }
+    function move(now) {
       if (straight !== id) return; // un autre déplacement a pris la main
-      var rest = left(), away = 1 + (far - 1) * rest;
+      var rest = left(now), away = 1 + (far - 1) * rest;
       var x = p.x + shift.x * rest, y = p.y + shift.y * rest, z = p.z + shift.z * rest;
       graph.cameraPosition({ x: x + toCamera.x * away, y: y + toCamera.y * away, z: z + toCamera.z * away }, { x: x, y: y, z: z });
       if (rest > 0) { window.requestAnimationFrame(move); return; }
@@ -1562,11 +1563,12 @@
     }
     flying = true;
     var controls = graph.controls();
+    if (controls) controls.maxDistance = Infinity; // dès la première image : sinon la limite de recul (E56) la décale
     if (controls && controls.addEventListener) controls.addEventListener("start", function () { // souris ou molette : la main passe
       if (straight === id) { straight = 0; flying = false; }
     });
-    move();
-    return function () { var rest = left(); return (starY * far * rest) / (1 + (far - 1) * rest); };
+    move(id);
+    return function (now) { var rest = left(now); return (starY * far * rest) / (1 + (far - 1) * rest); };
   }
 
   // Clic sur une étoile : elle devient le centre provisoire. La caméra s'en
