@@ -81,6 +81,17 @@ Avec l'installateur Windows, utilisez le chemin complet : `"C:\\Users\\<vous>\\A
 
 **claude.ai (web, téléphone)** : possible avec `radastra --http`, derrière un tunnel Cloudflare protégé par Cloudflare Access. Seuls les domaines que vous choisissez sont visibles, et Claude ne peut que déposer des propositions dans « À valider ». Cette installation demande un nom de domaine et un compte Cloudflare ; mode d'emploi pas à pas : [`docs/acces-a-distance.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/acces-a-distance.md).
 
+## Brancher Radastra à ChatGPT
+
+Essayé en décembre 2026 avec l'application ChatGPT pour Windows, forfait gratuit, en mode « Work ». En mode « Chat », ChatGPT ne voit pas Radastra. Les autres systèmes et le site chatgpt.com n'ont pas été essayés.
+
+1. Choisissez d'abord votre coffre dans la fenêtre Radastra (voir « Premiers pas »).
+2. Dans ChatGPT : Paramètres → Plugins → « Ajouter » → « Ajouter un serveur MCP ».
+3. Nom : `radastra`. Type : « STDIO ». Commande à lancer, avec l'installateur Windows : `C:\Users\<vous>\AppData\Local\Programs\Radastra\radastra.exe` (barres simples, sans guillemets). Laissez le reste vide, puis « Enregistrer ».
+4. Ouvrez une nouvelle conversation en mode « Work » et demandez par exemple : « D'après ma mémoire Radastra, … ».
+
+Les notes que ChatGPT lit sont transmises à OpenAI, comme celles que Claude lit le sont à Anthropic. Les outils de Radastra restent en lecture seule, mais en mode « Work », ChatGPT peut modifier lui-même des fichiers si vous lui indiquez le dossier de votre coffre. Radastra lui demande de suivre vos règles ou, sans règles, d'attendre votre accord : c'est une consigne, pas un verrou.
+
 ## Commandes
 
 | Commande | Ce qu'elle fait |

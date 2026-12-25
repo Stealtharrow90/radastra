@@ -81,6 +81,17 @@ With the Windows installer, use the full path: `"C:\\Users\\<you>\\AppData\\Loca
 
 **claude.ai (web, phone)**: possible with `radastra --http`, behind a Cloudflare tunnel protected by Cloudflare Access. Only the domains you choose are visible, and Claude can only drop suggestions into "To review". This setup needs a domain name and a Cloudflare account; step-by-step guide: [`docs/remote-access.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/remote-access.md).
 
+## Connect Radastra to ChatGPT
+
+Tried in December 2026 with the ChatGPT app for Windows, on the free plan, in "Work" mode. In "Chat" mode, ChatGPT does not see Radastra. Other systems and the chatgpt.com website have not been tried.
+
+1. First choose your vault in the Radastra window (see "First steps").
+2. In ChatGPT, open the settings, then the Plugins page, and add an MCP server from its "Add" menu (tried with the app in French; the English labels may differ slightly).
+3. Name: `radastra`. Type: "STDIO". Command to launch, with the Windows installer: `C:\Users\<you>\AppData\Local\Programs\Radastra\radastra.exe` (single backslashes, no quotes). Leave the rest empty, then save.
+4. Start a new conversation in "Work" mode and ask, for example: "According to my Radastra memory, …".
+
+The notes ChatGPT reads are sent to OpenAI, just as the ones Claude reads are sent to Anthropic. Radastra's tools stay read-only, but in "Work" mode ChatGPT can change files itself if you tell it where your vault folder is. Radastra asks it to follow your rules or, without rules, to wait for your approval: this is guidance, not a lock.
+
 ## Commands
 
 | Command | What it does |
