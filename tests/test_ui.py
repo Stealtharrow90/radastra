@@ -178,8 +178,9 @@ def test_pont_cinq_fonctions(root: Path) -> None:
 
 
 def our_web_files() -> list[Path]:
-    """Nos fichiers à nous : tout sauf la bibliothèque recopiée (vendor/)."""
-    return [p for p in WEB.rglob("*") if p.is_file() and "vendor" not in p.relative_to(WEB).parts]
+    """Nos fichiers de texte : tout sauf la bibliothèque recopiée (vendor/) et la vidéo d'ouverture (E60)."""
+    return [p for p in WEB.rglob("*")
+            if p.is_file() and p.suffix != ".webm" and "vendor" not in p.relative_to(WEB).parts]
 
 
 def test_rien_depuis_internet() -> None:
@@ -197,6 +198,7 @@ def test_rien_depuis_internet() -> None:
     assert rules["connect-src"] == "'none'"
     for directive in ("script-src", "style-src", "img-src"):
         assert "http" not in rules[directive] and "*" not in rules[directive], directive
+    assert rules["media-src"] == "'self' file:"  # vidéo d'ouverture (E60), locale seulement
     # eval permis pour pywebview sous macOS, mais jamais de script en ligne.
     assert rules["script-src"] == "'self' file: 'unsafe-eval'"
 
@@ -217,7 +219,7 @@ def test_scripts_charges_sont_locaux() -> None:
     index_html = (WEB / "index.html").read_text(encoding="utf-8")
     scripts = re.findall(r'<script src="([^"]+)"', index_html)
     assert scripts == [
-        "vendor/3d-force-graph.min.js", "vendor/three.core.js", "vendor/three-bloom.js",
+        "opening.js", "vendor/3d-force-graph.min.js", "vendor/three.core.js", "vendor/three-bloom.js",
         "themes.js", "bridge.js", "dates.js", "help.js", "session.js", "tour.js", "inbox.js", "reads.js", "reader.js", "galaxy.js",
     ]
     for script in scripts:
@@ -726,13 +728,30 @@ def test_ouverture_en_vol() -> None:
     galaxy = (WEB / "galaxy.js").read_text(encoding="utf-8")
     assert "var INTRO_MS = 3800, INTRO_FAR = 7;" in galaxy
     assert "var arrival = introFlight && !quiet ? flight(INTRO_MS) : 0;" in galaxy and "fly(view.position, p, arrival);" in galaxy
-    assert "window.setTimeout(intro, 60);" in galaxy
+    assert "window.setTimeout(function () { pageReady(intro); }, 60);" in galaxy
     # Case « Ouverture en vol », cochée par défaut ; décochée : directement la vue d'ensemble.
     assert 'var introFlight = load("intro", "true") !== "false";' in galaxy
     assert "if (!introFlight || quiet) {" in galaxy and 'save("intro", introFlight);' in galaxy
     for page in ("index.html", "demo.html"):
         assert '<input id="intro" type="checkbox">' in (WEB / page).read_text(encoding="utf-8")
     assert "graph.warmupTicks(150);" in galaxy  # étoiles posées avant l'arrivée
+
+
+def test_animation_du_logo() -> None:
+    """E60 : case cochée par défaut, une fois par lancement, muette, jamais si le système veut moins d'animations."""
+    opening = (WEB / "opening.js").read_text(encoding="utf-8")
+    galaxy = (WEB / "galaxy.js").read_text(encoding="utf-8")
+    assert 'var logoOpening = load("opening", "true") !== "false";' in galaxy
+    assert 'save("opening", logoOpening);' in galaxy
+    assert 'if (reduced || seen || stored("localStorage", KEY) === "false") return;' in opening
+    assert 'var KEY = "radastra.opening"' in opening  # la même clé que save("opening") dans galaxy.js
+    assert "video.muted = true;" in opening
+    assert galaxy.count("pageReady();") == 3  # coffre vide, sans 3D, erreur : l'écran noir ne reste jamais
+    for page in ("index.html", "demo.html"):
+        assert '<input id="logo-opening" type="checkbox">' in (WEB / page).read_text(encoding="utf-8")
+    video = WEB / "opening.webm"
+    assert video.read_bytes()[:4] == b"\x1aE\xdf\xa3" and video.stat().st_size < 2_000_000
+    assert "logo_opening" in graph.TEXT_KEYS
 
 
 def test_eblouissement() -> None:

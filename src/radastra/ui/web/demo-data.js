@@ -1054,6 +1054,7 @@ window.RADASTRA_DEMO = {
   "old": "ancienne",
   "star_color": "Couleur des étoiles",
   "intro": "Ouverture en vol",
+  "logo_opening": "Animation du logo au lancement",
   "brightness": "Luminosité",
   "inbox": "À valider",
   "inbox_empty": "Aucune proposition en attente.",

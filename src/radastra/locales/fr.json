@@ -276,6 +276,7 @@
   "ui.old": "ancienne",
   "ui.star_color": "Couleur des étoiles",
   "ui.intro": "Ouverture en vol",
+  "ui.logo_opening": "Animation du logo au lancement",
   "ui.help": "Glisser pour tourner · molette pour zoomer · clic sur une étoile ou un domaine de la légende pour le centrer · clic dans le vide pour revenir",
   "ui.no_pywebview": "La fenêtre a besoin de pywebview, qui n'est pas installé (uv sync).",
   "ui.cannot_start": "Impossible d'ouvrir la fenêtre ({error}). Sous Windows, le moteur Microsoft Edge WebView2 est nécessaire.",

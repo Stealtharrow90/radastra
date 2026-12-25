@@ -20,6 +20,13 @@ html, body {
 
 #galaxy { position: absolute; inset: 0; }
 
+/* Animation du logo au lancement (E60) : noire, au-dessus de tout ; les menus attendent la fin. */
+#opening { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #000; }
+#opening video { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; max-width: none; }
+body.opening { background: #000; }
+body.opening > :not(#galaxy):not(#opening) { opacity: 0; }
+body.opening-menus > :not(#galaxy):not(#opening) { transition: opacity 0.9s; }
+
 .panel {
   position: absolute;
   background: var(--panel);

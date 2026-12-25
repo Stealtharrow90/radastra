@@ -276,6 +276,7 @@
   "ui.old": "old",
   "ui.star_color": "Star color",
   "ui.intro": "Opening flight",
+  "ui.logo_opening": "Logo animation at startup",
   "ui.help": "Drag to rotate · scroll to zoom · click a star or a legend domain to center on it · click empty space to return",
   "ui.no_pywebview": "The window needs pywebview, which is not installed (uv sync).",
   "ui.cannot_start": "Cannot open the window ({error}). On Windows, the Microsoft Edge WebView2 runtime is required.",

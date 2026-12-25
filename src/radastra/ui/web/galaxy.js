@@ -53,6 +53,7 @@
   var FOG_STRENGTH = 0.4;
   var LINK_CURVE = 0.4; // liens en filaments courbes (E28)
   var INTRO_MS = 3800, INTRO_FAR = 7; // ouverture en vol (E29) : départ 7 fois plus loin
+  var LOGO_FAR = 2.4; // après l'animation du logo (E60) : déjà visible par la fenêtre ronde
   // Éblouissement (E30) : force, étalement, seuil de luminosité.
   var BLOOM_STRENGTH = 0.6, BLOOM_RADIUS = 0.45, BLOOM_THRESHOLD = 0.3;
 
@@ -154,6 +155,7 @@
   var legendFolded = load("legendFolded", "false") === "true"; // légende repliée (E39)
   var bloom = false; // éblouissement (E30) : coupé, sans case ; seulement depuis la console de la démo
   var introFlight = load("intro", "true") !== "false"; // ouverture en vol (E29)
+  var logoOpening = load("opening", "true") !== "false"; // animation du logo au lancement (E60), lue par opening.js
   var domainColors = Object.create(null); // couleur de chaque domaine dans le thème actuel
 
   // Couleurs personnalisées : objet sans prototype (un domaine nommé
@@ -1683,7 +1685,8 @@
   // Ouverture en vol (E29) : la caméra part de très loin dans la même
   // direction, puis plonge vers la vue d'ensemble. Instantané si le système
   // demande moins d'animations (E8).
-  function intro() {
+  function intro(fromLogo) {
+    var far = fromLogo === true ? LOGO_FAR : INTRO_FAR;
     var view = frameView();
     var p = view.lookAt;
     framed = true; // la vue d'ensemble est celle de l'arrivée
@@ -1697,9 +1700,9 @@
       return;
     }
     graph.cameraPosition({
-      x: p.x + (view.position.x - p.x) * INTRO_FAR,
-      y: p.y + (view.position.y - p.y) * INTRO_FAR,
-      z: p.z + (view.position.z - p.z) * INTRO_FAR,
+      x: p.x + (view.position.x - p.x) * far,
+      y: p.y + (view.position.y - p.y) * far,
+      z: p.z + (view.position.z - p.z) * far,
     }, p);
     fly(view.position, p, arrival);
   }
@@ -1851,6 +1854,17 @@
     save("intro", introFlight);
   }
 
+  function setLogoOpening(value) { // vaut pour le prochain lancement
+    logoOpening = !!value;
+    save("opening", logoOpening);
+  }
+
+  // Page prête : l'arrivée commence pendant la plongée dans l'étoile (E60), ou tout de suite sans animation.
+  function pageReady(run) {
+    if (window.RadastraOpening) window.RadastraOpening.ready(run);
+    else if (run) run();
+  }
+
   function setShapes(value) {
     shapes = !!value;
     save("shapes", shapes);
@@ -1957,6 +1971,8 @@
     document.getElementById("shapes-label").textContent = texts.shapes;
     helpOnce("links-shown", "links");
     helpOnce("shapes", "type");
+    document.getElementById("logo-opening").checked = logoOpening;
+    document.getElementById("logo-opening-label").textContent = texts.logo_opening;
     document.getElementById("intro").checked = introFlight;
     document.getElementById("intro-label").textContent = texts.intro;
     document.getElementById("theme-label").textContent = texts.theme;
@@ -2006,10 +2022,12 @@
     showSettings();
     if (!data.nodes.length) {
       setStatus(texts.empty);
+      pageReady();
       return;
     }
     if (!webglAvailable()) { // E58 : comme un coffre vide, le reste de la fenêtre marche
       setStatus(texts.no_webgl);
+      pageReady();
       return;
     }
     setStatus("");
@@ -2093,7 +2111,7 @@
     // Les étoiles sont presque posées avant la première image : l'ouverture
     // en vol arrive sur la galaxie déjà formée.
     graph.warmupTicks(150);
-    window.setTimeout(intro, 60);
+    window.setTimeout(function () { pageReady(intro); }, 60);
     window.addEventListener("resize", function () {
       graph.width(window.innerWidth).height(window.innerHeight);
     });
@@ -2122,6 +2140,7 @@
   document.getElementById("read-marks").addEventListener("change", function (event) { setShowReads(event.target.checked); });
   document.getElementById("twinkle").addEventListener("change", function (event) { setTwinkle(event.target.checked); });
   document.getElementById("shapes").addEventListener("change", function (event) { setShapes(event.target.checked); });
+  document.getElementById("logo-opening").addEventListener("change", function (event) { setLogoOpening(event.target.checked); });
   document.getElementById("intro").addEventListener("change", function (event) { setIntro(event.target.checked); });
   document.getElementById("theme").addEventListener("change", function (event) { setTheme(event.target.value); });
   ["date", "time"].forEach(function (kind) {
@@ -2133,5 +2152,6 @@
   setStatus("…");
   window.RadastraBridge.getGraph().then(draw, function (error) {
     setStatus(String(error && error.message ? error.message : error));
+    pageReady();
   });
 })();

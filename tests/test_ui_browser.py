@@ -299,6 +299,9 @@ class Galaxy:
         expect(button).to_have_attribute("aria-pressed", "true")
 
 
+NO_OPENING = "try { localStorage.setItem('radastra.opening', 'false'); } catch (e) {}"  # sans l'animation (E60)
+
+
 def _open(browser: Any, server: str, intro: bool = False, demo_data: str | None = None) -> Galaxy:
     """Ouvre la démo dans un contexte neuf (localStorage vide) et attend les étoiles.
 
@@ -306,6 +309,7 @@ def _open(browser: Any, server: str, intro: bool = False, demo_data: str | None 
     Réglages : les tests restent rapides. `demo_data` remplace demo-data.js (autre langue).
     """
     context = browser.new_context(viewport=VIEWPORT)
+    context.add_init_script(NO_OPENING)
     if not intro:
         context.add_init_script("try { localStorage.setItem('radastra.intro', 'false'); } catch (e) {}")
     page = context.new_page()
@@ -943,6 +947,7 @@ def test_navigateur_etoile_choisie_pendant_que_les_etoiles_se_posent(galaxy: Gal
 def test_navigateur_sans_webgl(browser: Any, server: str) -> None:
     """E58 : sans WebGL, un message remplace la galaxie ; la boîte « À valider » s'ouvre toujours."""
     context = browser.new_context(viewport=VIEWPORT)
+    context.add_init_script(NO_OPENING)
     context.add_init_script("HTMLCanvasElement.prototype.getContext = function () { return null; };")
     page = context.new_page()
     page.set_default_timeout(30000 * SLOW)
@@ -1003,3 +1008,89 @@ def test_navigateur_etoile_visee_parmi_des_voisines(galaxy: Galaxy) -> None:
     page.mouse.click(x, y)  # comme une personne : quand la fiche montre la bonne étoile
     galaxy.wait_focused(node_id)
     galaxy.check()
+
+
+# --- Animation du logo au lancement (E60) -----------------------------------------------------
+
+
+@pytest.fixture
+def opening_page(browser: Any, server: str) -> Iterator[Any]:
+    """Démo ouverte sans rien couper : l'animation du logo se joue."""
+    context = browser.new_context(viewport=VIEWPORT)
+    page = context.new_page()
+    page.set_default_timeout(30000 * SLOW)
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{server}/demo.html", wait_until="commit")
+    page.wait_for_function("() => window.RadastraOpening")
+    yield page
+    assert errors == []
+    context.close()
+
+
+def _wait_opened(page: Any) -> None:
+    """Animation retirée, menus revenus."""
+    page.wait_for_function("() => !document.getElementById('opening') && !document.body.className")
+
+
+def test_animation_du_logo_puis_galaxie(opening_page: Any) -> None:
+    """E60 : l'animation se joue, s'efface seule, la galaxie arrive et les menus répondent."""
+    page = opening_page
+    page.wait_for_function("() => document.querySelector('#opening video').currentTime > 0.5")
+    # La plongée a bien lieu : la fenêtre ronde s'ouvre sur la galaxie.
+    page.wait_for_function("() => { const o = document.getElementById('opening'); return o && o.style.maskImage; }")
+    _wait_opened(page)
+    assert page.evaluate("() => document.getElementById('galaxy').style.transform") == ""
+    page.wait_for_function("() => window.RADASTRA_DEBUG.framed()")
+    page.locator("#settings-toggle").click()
+    expect(page.locator("#logo-opening")).to_be_checked()
+
+
+@pytest.mark.parametrize("gesture", ["clic", "touche"])
+def test_animation_du_logo_passee(opening_page: Any, gesture: str) -> None:
+    """E60 : un clic ou une touche passe l'animation, sans toucher à ce qui est dessous."""
+    page = opening_page
+    assert page.evaluate("() => window.RadastraOpening.playing()") is True
+    if gesture == "clic":
+        page.mouse.click(VIEWPORT["width"] / 2, VIEWPORT["height"] / 2)
+    else:
+        page.keyboard.press("Escape")
+    assert page.evaluate("() => window.RadastraOpening.playing()") is False
+    _wait_opened(page)
+    page.wait_for_function("() => window.RADASTRA_DEBUG && window.RADASTRA_DEBUG.framed()")
+    assert page.evaluate("() => window.RADASTRA_DEBUG.focused()") is None
+
+
+def test_animation_du_logo_reglage(opening_page: Any) -> None:
+    """E60 : décochée, elle ne se joue plus au lancement suivant ; une page rechargée ne la rejoue jamais."""
+    page = opening_page
+    page.keyboard.press("Escape")
+    _wait_opened(page)
+    page.reload()
+    page.wait_for_function("() => window.RADASTRA_DEBUG")
+    assert page.locator("#opening").count() == 0  # rechargée : déjà vue
+    page.locator("#settings-toggle").click()
+    page.locator("#logo-opening").uncheck()
+    other = page.context.new_page()  # nouveau lancement : autre sessionStorage, mêmes réglages
+    other.goto(page.url)
+    other.wait_for_function("() => window.RADASTRA_DEBUG")
+    assert other.locator("#opening").count() == 0
+    other.locator("#settings-toggle").click()
+    other.locator("#logo-opening").check()
+    third = page.context.new_page()
+    third.goto(page.url, wait_until="commit")
+    third.wait_for_function("() => window.RadastraOpening && window.RadastraOpening.playing()")
+
+
+def test_animation_du_logo_absente(browser: Any, server: str) -> None:
+    """E60 : sans la vidéo, ou si le système veut moins d'animations, la fenêtre s'ouvre normalement."""
+    for broken in (True, False):
+        context = browser.new_context(viewport=VIEWPORT, reduced_motion="no-preference" if broken else "reduce")
+        page = context.new_page()
+        page.set_default_timeout(30000 * SLOW)
+        if broken:
+            page.route("**/opening.webm", lambda route: route.abort())
+        page.goto(f"{server}/demo.html")
+        _wait_opened(page)
+        page.wait_for_function("() => window.RADASTRA_DEBUG && window.RADASTRA_DEBUG.framed()")
+        context.close()
