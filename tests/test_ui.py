@@ -156,14 +156,14 @@ def test_pont_cinq_fonctions(root: Path) -> None:
     """E2 : pywebview expose toutes les méthodes publiques ; il y en a quatorze (E43, K10, K12, J1, V1, C1)."""
     public = [name for name, _ in inspect.getmembers(app.Bridge, callable) if not name.startswith("_")]
     assert public == ["choose_vault", "confirm_vault", "get_graph", "get_inbox", "get_note", "get_reads",
-                      "keep_proposal", "open_config_folder", "open_example", "open_real", "paste_proposals",
+                      "keep_proposal", "open_config_folder", "open_example", "open_real", "open_releases", "paste_proposals",
                       "refuse_proposal", "reset_example", "save_note"]
     assert list(inspect.signature(app.Bridge.paste_proposals).parameters) == ["self", "text"]  # C1
     assert list(inspect.signature(app.Bridge.keep_proposal).parameters) == [
         "self", "file", "domain", "new_domain", "correction", "confirmed"]  # V9, V12
     assert list(inspect.signature(app.Bridge.refuse_proposal).parameters) == ["self", "file"]
     assert list(inspect.signature(app.Bridge.confirm_vault).parameters) == ["self", "starter"]
-    for name in ("choose_vault", "open_config_folder", "open_example", "open_real", "reset_example"):
+    for name in ("choose_vault", "open_config_folder", "open_example", "open_real", "open_releases", "reset_example"):
         assert list(inspect.signature(getattr(app.Bridge, name)).parameters) == ["self"]
     assert list(inspect.signature(app.Bridge.save_note).parameters) == ["self", "path", "body", "version"]
     assert list(inspect.signature(app.Bridge.get_note).parameters) == ["self", "path"]
@@ -1675,3 +1675,24 @@ def test_version_dans_les_donnees(root: Path) -> None:
     assert '      appVersion.textContent = data && data.version ? "Radastra " + data.version : "";' in (
         web / "galaxy.js"
     ).read_text(encoding="utf-8")
+
+
+def test_voir_les_nouveautes(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """E61 : le bouton ouvre la page des versions dans le navigateur, à une adresse fixée par Python."""
+    import webbrowser
+
+    asked: list[str] = []
+    monkeypatch.setattr(webbrowser, "open", lambda url: asked.append(url) or True)
+    bridge = app.Bridge(config_for(root))
+    assert asked == []  # rien ne s'ouvre sans clic
+    assert bridge.open_releases() == {"ok": True}
+    assert asked == ["https://github.com/Stealtharrow90/radastra/releases"]
+
+    def broken(url: str) -> bool:
+        raise webbrowser.Error("aucun navigateur")
+
+    monkeypatch.setattr(webbrowser, "open", broken)
+    assert bridge.open_releases() == {"ok": False}
+    web = Path(graph.__file__).parent / "web"
+    assert '<button id="whats-new" type="button" hidden></button>' in (web / "index.html").read_text(encoding="utf-8")
+    assert "window.RadastraBridge.openReleases()" in (web / "galaxy.js").read_text(encoding="utf-8")

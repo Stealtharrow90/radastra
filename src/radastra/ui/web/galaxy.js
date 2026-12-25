@@ -2025,6 +2025,11 @@
     if (appVersion) {
       appVersion.textContent = data && data.version ? "Radastra " + data.version : "";
       appVersion.hidden = !(data && data.version);
+      var whatsNew = document.getElementById("whats-new"); // page des versions, dans le navigateur (E61)
+      whatsNew.textContent = texts.whats_new;
+      whatsNew.title = texts.whats_new_hint;
+      whatsNew.hidden = appVersion.hidden;
+      whatsNew.onclick = function () { window.RadastraBridge.openReleases(); };
     }
   }
 

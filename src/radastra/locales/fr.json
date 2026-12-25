@@ -276,6 +276,8 @@
   "ui.old": "ancienne",
   "ui.star_color": "Couleur des étoiles",
   "ui.intro": "Ouverture en vol",
+  "ui.whats_new": "Voir les nouveautés",
+  "ui.whats_new_hint": "Ouvre la page des versions de Radastra dans votre navigateur. Radastra ne vérifie rien tout seul.",
   "ui.logo_opening": "Animation du logo au lancement",
   "ui.help": "Glisser pour tourner · molette pour zoomer · clic sur une étoile ou un domaine de la légende pour le centrer · clic dans le vide pour revenir",
   "ui.no_pywebview": "La fenêtre a besoin de pywebview, qui n'est pas installé (uv sync).",

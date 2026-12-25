@@ -17,6 +17,7 @@ from radastra.i18n import t
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 PAGE = WEB_DIR / "index.html"
+RELEASES_URL = "https://github.com/Stealtharrow90/radastra/releases"  # E61 : seule adresse ouverte par la fenêtre
 
 # E35 : place de la fenêtre, gardée dans le dossier « fenetre » (E15), jamais dans le coffre.
 WINDOW_FILE = "position.json"
@@ -382,6 +383,15 @@ class Bridge:
         from radastra.ui.reader import note_text
 
         return note_text(self._config, path)
+
+    def open_releases(self) -> dict:
+        """Ouvre la page des versions dans le navigateur (E61), seulement au clic ; Radastra ne se connecte pas."""
+        import webbrowser
+
+        try:
+            return {"ok": bool(webbrowser.open(RELEASES_URL))}
+        except (OSError, webbrowser.Error):
+            return {"ok": False}
 
     def save_note(self, path: str, body: str, version: str) -> dict:
         """Remplace le texte d'une note de la galaxie (E43) : la seule écriture de la fenêtre."""

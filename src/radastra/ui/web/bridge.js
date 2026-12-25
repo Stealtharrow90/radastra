@@ -2,7 +2,7 @@
 //
 // Seul fichier à changer le jour où la fenêtre passera de pywebview à Tauri
 // (étape 8) : la galaxie ne connaît que getGraph(), getInbox(), getReads(), getNote(), saveNote(),
-// openExample(), openReal(), resetExample() et openConfigFolder().
+// openExample(), openReal(), resetExample(), openConfigFolder() et openReleases().
 "use strict";
 
 // Heure locale avec son fuseau (« 2026-12-08T15:52:00+01:00 »), comme l'écrit le serveur.
@@ -100,6 +100,8 @@ window.RadastraBridge = {
   resetExample: function () { return window.RadastraBridge._call("reset_example"); },
   // Visite guidée, dernière étape (E51) : ouvre le dossier de Radastra dans l'explorateur.
   openConfigFolder: function () { return window.RadastraBridge._call("open_config_folder"); },
+  // Page des versions, dans le navigateur (E61) : l'adresse est fixée par Python.
+  openReleases: function () { return window.RadastraBridge._call("open_releases"); },
   // Valider une proposition (V1 à V7) : { status }. La page ne donne qu'un nom de la liste de la boîte.
   // correction : null, ou { title, body, version } (V9, V10) ; confirmed : « Garder quand même » (V12).
   keepProposal: function (file, domain, newDomain, correction, confirmed) {
