@@ -24,11 +24,12 @@ async def _call(server, tool: str, **arguments) -> str:
 
 
 @pytest.mark.anyio
-async def test_quatre_outils_en_lecture_et_un_pour_proposer(server) -> None:
+async def test_quatre_outils_en_lecture_et_deux_pour_proposer(server) -> None:
     async with Client(server) as client:
         tools = (await client.list_tools()).tools
-    assert sorted(t.name for t in tools) == ["memory_list", "memory_neighbors", "memory_read", "memory_search", "memory_write"]
-    assert all(t.annotations.read_only_hint == (t.name != "memory_write") for t in tools)
+    assert sorted(t.name for t in tools) == ["memory_list", "memory_neighbors", "memory_read", "memory_search",
+                                             "memory_update", "memory_write"]
+    assert all(t.annotations.read_only_hint == (t.name not in ("memory_update", "memory_write")) for t in tools)
     assert not any(t.annotations.destructive_hint for t in tools)
 
 

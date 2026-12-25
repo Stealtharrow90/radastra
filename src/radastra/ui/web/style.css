@@ -169,6 +169,18 @@ body.opening-menus > :not(#galaxy):not(#opening) { transition: opacity 0.9s; }
   border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
 .inbox .edit-tools button:hover, .inbox .edit-tools button:focus-visible { border-color: rgba(150, 170, 255, 0.55); outline: none; }
 
+/* Modification proposée (section 32). */
+.inbox .diff { margin: 0 0 10px; padding: 6px 0; max-height: 45vh; overflow: auto; background: rgba(0, 0, 0, 0.35); border-radius: 6px;
+  font: 12px/1.5 Consolas, "Cascadia Mono", monospace; }
+.inbox .diff .line { display: flex; gap: 8px; padding: 0 8px; }
+.inbox .diff .sign { flex: none; width: 1ch; color: var(--muted); }
+.inbox .diff .text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.inbox .diff .same .text { color: var(--muted); }
+.inbox .diff .old { background: rgba(230, 110, 70, 0.18); }
+.inbox .diff .old .text { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.35); }
+.inbox .diff .new { background: rgba(80, 150, 255, 0.22); }
+.inbox .actions label[hidden], .inbox .actions button[hidden] { display: none; }
+
 /* Recherche (E62) et branchement à Claude (section 30). */
 .inbox input.search-field { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 8px 10px; background: rgba(0, 0, 0, 0.35);
   color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 14px; }

@@ -988,6 +988,15 @@ window.RADASTRA_DEMO = {
   }
  ],
  "texts": {
+  "inbox_change": "Modification",
+  "inbox_change_old": "Retiré :",
+  "inbox_change_new": "Ajouté :",
+  "inbox_change_summary": "Résumé de la note",
+  "inbox_change_text": "Texte de la note",
+  "inbox_change_apply": "Appliquer",
+  "inbox_change_done": "« {title} » est modifiée.",
+  "inbox_err_stale": "La note a changé depuis : cette modification ne s'applique plus. Refuse-la, puis redemande-la à Claude si besoin.",
+  "inbox_err_note_missing": "La note à modifier est introuvable ou illisible.",
   "search": "Rechercher",
   "search_hint": "Un ou plusieurs mots…",
   "search_none": "Aucune note ne contient tous ces mots.",

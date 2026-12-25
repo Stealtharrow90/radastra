@@ -18,6 +18,7 @@ Radastra gives Claude a memory made of your own Markdown notes, on your computer
 
 - **You see what Claude read.** Notes read in the last two hours are circled in the galaxy and listed under "Read by Claude".
 - **You decide what it keeps.** A note suggested by Claude waits in "To review": "Keep", "Correct" or "Refuse". Anything that looks like a password or a key is flagged first. Claude only suggests when you ask it to remember something.
+- **Outdated notes get fixed, not piled up.** Tell Claude that something has changed: it suggests a change to the note, the window shows the text before and after, and you apply it or refuse it.
 - **It stays yours.** Plain Markdown files, readable with or without [Obsidian](https://obsidian.md). An existing Obsidian vault works as it is.
 - **Claude reads little.** A short "wake-up" note first, then the summary of a domain, then only the notes it needs.
 - **No blank page.** "Import what Claude knows about me" prepares a message for claude.ai; you paste the reply into "To review" and keep what is right.

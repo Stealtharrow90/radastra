@@ -264,7 +264,7 @@ def test_refuser_deux_clics() -> None:
 def test_page_boutons_et_domaine() -> None:
     """V2, V8 : choix du domaine et boutons seulement avec une vraie boîte (pas sur la démo)."""
     assert "if (data.domains && !item.too_big) box.appendChild(actions(item, data, { heading: heading, view: view }));" in INBOX_JS
-    assert "keep.disabled = !select.value;" in INBOX_JS
+    assert "keep.disabled = !ready();" in INBOX_JS
     assert "texts.inbox_new_domain.replace" in INBOX_JS
     assert "innerHTML" not in INBOX_JS  # E7 : du texte, jamais du HTML
 

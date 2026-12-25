@@ -376,5 +376,20 @@
   "ui.connect_other_hint": "Add an MCP server of type STDIO named “radastra”, with this command:",
   "ui.connect_copy": "Copy",
   "ui.connect_copied": "Copied",
-  "ui.connect_copy_failed": "Press Ctrl+C"
+  "ui.connect_copy_failed": "Press Ctrl+C",
+  "change.saved": "Change placed in the validation inbox: {name}. The note does not change until the user applies it.",
+  "change.nothing": "Nothing to change: give the exact passage to replace and its new text, or a new summary.",
+  "change.absent": "This passage is not in the note's text. Read the note again and copy the passage exactly (YAML properties do not count).",
+  "change.many": "This passage appears several times in the note: give a longer one.",
+  "change.no_summary": "This note's summary cannot be replaced (missing or on several lines).",
+  "validate.log_changed": "- {date} — [[{title}]]: change suggested by Claude, applied from “To review”",
+  "ui.inbox_change": "Change",
+  "ui.inbox_change_old": "Removed:",
+  "ui.inbox_change_new": "Added:",
+  "ui.inbox_change_summary": "Note summary",
+  "ui.inbox_change_text": "Note text",
+  "ui.inbox_change_apply": "Apply",
+  "ui.inbox_change_done": "“{{title}}” has been changed.",
+  "ui.inbox_err_stale": "The note has changed since: this change no longer applies. Refuse it, then ask Claude again if needed.",
+  "ui.inbox_err_note_missing": "The note to change is missing or cannot be read."
 }

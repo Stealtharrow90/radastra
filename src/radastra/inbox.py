@@ -231,6 +231,11 @@ def write_proposal(
     now = now or datetime.now().astimezone()
     source = f"assistant de cet ordinateur via Radastra ({now:%Y-%m-%d})" if local else None
     stem, data = prepare(title, summary, body, domain, tags, now, source)
+    return deposit_checked(config, stem, data)
+
+
+def deposit_checked(config: Config, stem: str, data: bytes) -> str:
+    """Dépose un fichier déjà vérifié, si la boîte n'est pas pleine (W8, W11)."""
     with _WRITE_LOCK:
         inbox = inbox_dir(config)
         if count_pending(inbox) >= MAX_PENDING:
@@ -282,6 +287,8 @@ def pending_proposals(config: Config) -> dict:
     par la date). Le texte est renvoyé tel quel : c'est la page qui l'affiche
     comme du texte, jamais comme du HTML (E7).
     """
+    from radastra.changes import describe, read_change  # import tardif : changes.py importe ce module
+
     folder = config.inbox_folder
     result = {"folder": folder, "items": [], "unavailable": False, "more": 0}
     if not (config.vault_path / folder).exists():
@@ -315,7 +322,12 @@ def pending_proposals(config: Config) -> dict:
                 tags = meta.get("tags")
                 item["tags"] = [_text(tag, MAX_NAME) for tag in tags[:MAX_TAGS]] if isinstance(tags, list) else []
                 item["body"] = post.content
-                item["sensitive"] = find_sensitive(item)  # V11 : prévient, ne bloque pas
+                change = read_change(meta)
+                if change is not None:  # modification d'une note existante (section 32)
+                    item["body"] = change["new"]  # l'alerte secrets porte sur le texte ajouté
+                    item["change"] = describe(config, change)
+                item["sensitive"] = find_sensitive({**item, "summary": f"{item['summary']}\n{change['new_summary']}"}
+                                                   if change else item)  # V11 : prévient, ne bloque pas
         except Exception:  # fichier illisible ou en-tête cassé : listé par son nom, sans texte
             item["body"] = ""
         result["items"].append(item)

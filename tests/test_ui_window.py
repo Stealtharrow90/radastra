@@ -254,3 +254,22 @@ def test_fenetre_recherche_et_branchement(tmp_path, monkeypatch):
     data = json.loads(settings.read_text(encoding="utf-8"))
     assert data["preferences"] == {"a": 1}
     assert data["mcpServers"]["radastra"]["command"] == sys.executable
+
+
+def test_fenetre_appliquer_une_modification(vault: Config, monkeypatch) -> None:
+    """Z5, Z7 : l'avant et l'après, puis « Appliquer » écrit la note."""
+    from radastra.changes import propose_change
+
+    propose_change(vault, "cuisine/Pain au levain.md", "Plus précis", "Texte de Pain au levain.", "Cuire 45 minutes.")
+
+    def steps(window: Window) -> None:
+        window.click("#inbox-toggle", "le bouton de la boîte à valider")
+        window.click("#inbox button.proposal", "la proposition dans la liste")
+        window.wait("document.querySelector('#inbox .diff .old .text').innerText === 'Texte de Pain au levain.'", "l'avant")
+        window.wait("document.querySelector('#inbox .diff .new .text').innerText === 'Cuire 45 minutes.'", "l'après")
+        window.click("#inbox button.keep", "le bouton Appliquer")
+        window.wait("document.querySelector('#inbox .notice').innerText.indexOf('est modifiée') >= 0", "le compte rendu")
+
+    open_window(vault, steps, monkeypatch)
+    text = (vault.vault_path / "cuisine" / "Pain au levain.md").read_text(encoding="utf-8")
+    assert text.endswith("---\nCuire 45 minutes.\n")

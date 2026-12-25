@@ -99,12 +99,13 @@ def _render(meta: dict, body: str, domain: str, today: date) -> bytes:
     return (f"---\n{dumped}---\n{text}\n" if text else f"---\n{dumped}---\n").encode("utf-8")
 
 
-def _log(config: Config, title: str, domain: str, today: date, edited: bool = False) -> bool:
+def _log(config: Config, title: str, domain: str, today: date, edited: bool = False,
+         key: str | None = None) -> bool:
     """Ajoute une ligne au journal du coffre ; False si le journal manque ou refuse l'écriture (V5)."""
     log = config.vault_path / config.system_folder / LOG_FILE
     if log.is_symlink() or not log.is_file():
         return False
-    key = "validate.log_kept_edited" if edited else "validate.log_kept"
+    key = key or ("validate.log_kept_edited" if edited else "validate.log_kept")
     line = t(key, date=today.isoformat(), title=title, domain=domain)
     try:
         data = log.read_bytes()
@@ -142,6 +143,35 @@ def _corrected(correction: object, data: bytes, title: str, body: str) -> tuple[
     return new_title, text
 
 
+def _keep_change(config: Config, name: object, confirmed: object, today: date) -> dict | None:
+    """Applique une modification proposée (Z7) ; None si la proposition est une note nouvelle."""
+    from radastra.changes import apply_change, read_change
+
+    with _LOCK:
+        source = proposal_file(config, name)
+        if source is None:
+            return None  # keep_proposal donne la réponse habituelle
+        try:
+            meta = frontmatter.loads(source.read_bytes().decode("utf-8-sig")).metadata
+        except Exception:  # en-tête cassé : même chose
+            return None
+        try:
+            change = read_change(meta)
+        except ValueError:
+            return {"status": "refused", "reason": "invalid"}
+        if change is None:
+            return None
+        if confirmed is not True:
+            found = find_sensitive({"summary": change["new_summary"], "body": change["new"]})
+            if found:
+                return {"status": "sensitive", "found": found}
+        reason = apply_change(config, change, source, today)
+        if reason is not None:
+            return {"status": "refused", "reason": reason}
+        logged = _log(config, Path(change["path"]).stem, "", today, key="validate.log_changed")
+    return {"status": "kept", "path": change["path"], "log": logged, "changed": True}
+
+
 def keep_proposal(config: Config, name: object, domain: object, new_domain: object = False,
                   today: date | None = None, correction: object = None, confirmed: object = False) -> dict:
     """Garde une proposition (V1 à V6), corrigée ou non (V9, V10), après l'alerte secrets (V11, V12).
@@ -157,6 +187,9 @@ def keep_proposal(config: Config, name: object, domain: object, new_domain: obje
     `message`), `too_long` et `failed`. Un refus ne change rien au coffre.
     """
     today = today or date.today()
+    change = _keep_change(config, name, confirmed, today)
+    if change is not None:
+        return change
     if not isinstance(domain, str) or len(domain) > MAX_NAME or not DOMAIN.fullmatch(domain):
         return {"status": "refused", "reason": "domain"}
     blocked = {n.casefold() for n in config.excluded | {config.inbox_folder, config.system_folder}}
