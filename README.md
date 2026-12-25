@@ -1,5 +1,7 @@
 # Radastra
 
+<!-- mcp-name: io.github.Stealtharrow90/radastra -->
+
 *English · [Français](https://github.com/Stealtharrow90/radastra/blob/HEAD/README.fr.md)*
 
 A memory for Claude, made of your own notes. You write notes in Markdown, grouped by domain (or Claude suggests them); Claude reads them when it needs to, instead of forgetting everything between conversations. The notes stay ordinary files on your computer, readable with or without [Obsidian](https://obsidian.md).
