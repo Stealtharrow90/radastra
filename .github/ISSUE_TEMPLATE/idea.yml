@@ -1,0 +1,10 @@
+name: Idea or question / Une idée, une question
+description: In English or in French.
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do? / Que voudriez-vous faire ?
+      description: The situation matters more than the solution. / La situation compte plus que la solution.
+    validations:
+      required: true
