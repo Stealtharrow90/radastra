@@ -341,6 +341,10 @@ class Bridge:
             from radastra.bootstrap import import_prompt
 
             result["import_prompt"] = import_prompt(self._config)  # message pour claude.ai (I2, I3)
+            if self._example is None:  # jamais de règles durables pour une copie de l'exemple (R1)
+                from radastra.write_rules import write_rules
+
+                result["write_rules"] = write_rules(self._config)
         return result
 
     def keep_proposal(self, file: str, domain: str, new_domain: bool, correction: dict | None,

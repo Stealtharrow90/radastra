@@ -63,6 +63,7 @@ window.RadastraInbox = (function () {
     // Démo : ni import ni collage (I1).
     if (data.domains && data.import_prompt) box.appendChild(importButton(data));
     if (data.domains) box.appendChild(pasteButton(data));
+    if (data.write_rules) box.appendChild(rulesButton(data)); // absent de la démo et de l'exemple (R1)
     if (!data.items.length) {
       box.appendChild(el("p", "empty", texts.inbox_empty));
       return;
@@ -243,6 +244,83 @@ window.RadastraInbox = (function () {
         message.hidden = false;
       });
     });
+  }
+
+  // --- Règles d'écriture pour Claude Code (section 29, R1 à R6) ------------------------------
+  // Python a préparé les deux versions ; la page les montre et les copie, sans rien écrire.
+
+  function rulesButton(data) {
+    var button = el("button", "paste-open", texts.inbox_rules);
+    button.type = "button";
+    button.addEventListener("click", function () { showRules(data); });
+    return button;
+  }
+
+  function showRules(data) {
+    editing = null;
+    var rules = data.write_rules;
+    var box = panel();
+    box.replaceChildren();
+    var back = el("button", "back", texts.inbox_back);
+    back.type = "button";
+    back.addEventListener("click", function () { showList(data); });
+    box.appendChild(back);
+    box.appendChild(el("h3", "", texts.inbox_rules));
+    box.appendChild(el("p", "hint", texts.inbox_rules_intro));
+    ["inbox_rules_step1", "inbox_rules_step2", "inbox_rules_step3"].forEach(function (key) {
+      box.appendChild(el("p", "step", texts[key]));
+    });
+    var area = el("textarea", "edit-body import-text");
+    area.readOnly = true;
+    area.spellcheck = false;
+    var message = el("p", "notice");
+    message.hidden = true;
+    var choices = el("div", "rules-choice");
+    choices.setAttribute("role", "radiogroup");
+    choices.setAttribute("aria-label", texts.inbox_rules);
+    ["ask", "direct"].forEach(function (mode) {
+      var label = el("label", "");
+      var radio = el("input", "");
+      radio.type = "radio";
+      radio.name = "rules-mode";
+      radio.value = mode;
+      radio.checked = mode === "ask"; // R2 : la version prudente d'abord
+      radio.disabled = !rules[mode]; // R3 : écriture directe seulement avec Git
+      radio.addEventListener("change", function () {
+        area.value = rules[mode];
+        message.hidden = true; // « Règles copiées » parlait de l'autre version
+      });
+      label.appendChild(radio);
+      label.appendChild(el("span", "", texts["inbox_rules_" + mode]));
+      choices.appendChild(label);
+    });
+    box.appendChild(choices);
+    if (!rules.direct) box.appendChild(el("p", "hint", texts.inbox_rules_no_git));
+    area.value = rules.ask;
+    var label = el("label", "edit-label", texts.inbox_rules_label);
+    label.appendChild(area);
+    box.appendChild(label);
+    box.appendChild(el("p", "hint", texts.inbox_rules_limit));
+    var bar = el("div", "actions");
+    var row = el("div", "buttons");
+    var copy = el("button", "keep", texts.inbox_rules_copy);
+    copy.type = "button";
+    row.appendChild(copy);
+    bar.appendChild(row);
+    bar.appendChild(message);
+    box.appendChild(bar);
+    copy.addEventListener("click", function () {
+      copyText(area, function () {
+        message.className = "notice";
+        message.textContent = texts.inbox_rules_copied;
+        message.hidden = false;
+      }, function () {
+        message.className = "notice error";
+        message.textContent = texts.inbox_rules_copy_failed;
+        message.hidden = false;
+      });
+    });
+    back.focus();
   }
 
   // Correction en cours (V9) : { item, title, body } (les deux zones de saisie), sinon null.

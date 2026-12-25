@@ -125,6 +125,10 @@ html, body {
 .inbox textarea.paste-text { min-height: 35vh; }
 .inbox textarea.import-text { min-height: 30vh; font-size: 12px; }
 .inbox p.step { margin: 0 0 6px; }
+/* Règles d'écriture pour Claude Code (R2). */
+.inbox .rules-choice { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; font-size: 13px; }
+.inbox .rules-choice label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.inbox .rules-choice input:disabled + span { opacity: 0.5; }
 .inbox .actions { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .inbox .domain-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .inbox .domain-row select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
