@@ -229,6 +229,8 @@ window.RadastraReader = (function () {
     if (!document.getElementById("settings").hidden) document.getElementById("settings-toggle").click();
     if (!document.getElementById("inbox").hidden) document.getElementById("inbox-toggle").click();
     if (window.RadastraReads) window.RadastraReads.close();
+    if (window.RadastraSearch) window.RadastraSearch.close();
+    if (window.RadastraConnect) window.RadastraConnect.close();
   }
 
   function open(node) {

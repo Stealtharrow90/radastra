@@ -166,7 +166,8 @@ class Bridge:
     une ligne du journal), refuse_proposal (la proposition est rangée dans la
     boîte, jamais supprimée) et paste_proposals (des propositions déposées dans
     la boîte, jamais dans les notes). open_example et open_real changent seulement le
-    coffre affiché.
+    coffre affiché. connect_claude ajoute une entrée aux réglages de Claude de bureau,
+    au clic de la personne, avec une copie de sécurité (section 30).
 
     pywebview expose toutes les méthodes publiques de cet objet : n'en ajouter
     aucune sans l'inscrire dans la spécification et dans test_ui.
@@ -180,6 +181,7 @@ class Bridge:
         self._home = home  # dossier de Radastra : la copie de l'exemple y est rangée
         self._example: str | None = None  # langue du coffre d'exemple affiché, sinon None
         self._config = config
+        self._index = None  # index de recherche (E62), construit à la première recherche
         self._window = None  # fenêtre de pywebview, pour le sélecteur de dossiers (J1)
         self._pending: tuple[Path, str] | None = None  # dossier choisi qui attend une confirmation (J2, J3)
         self._changed = False  # coffre changé pendant ce lancement : Claude doit être redémarré (J8)
@@ -383,6 +385,42 @@ class Bridge:
         from radastra.ui.reader import note_text
 
         return note_text(self._config, path)
+
+    def search_notes(self, query: str) -> dict:
+        """Notes de la galaxie qui contiennent tous les mots cherchés (E62), en lecture seule."""
+        from radastra.index import VaultIndex
+
+        if not isinstance(query, str) or len(query) > 200:
+            return {"items": []}
+        if self._index is None or self._index.config is not self._config:
+            self._index = VaultIndex(self._config)
+        hits = self._index.search(query)
+        return {"items": [{"path": hit.path, "title": hit.title, "line": hit.line[:200]} for hit in hits]}
+
+    def get_connection(self) -> dict:
+        """Claude de bureau est-il branché à Radastra (B1) ? Lecture seule."""
+        from radastra.connect import status
+
+        if self._real is None:
+            return {"desktop": "no_vault", "path": "", "command": "", "code": ""}
+        return status(self._config_file())
+
+    def connect_claude(self) -> dict:
+        """Ajoute Radastra aux serveurs de Claude de bureau (B4) ; seulement avec un vrai coffre."""
+        from radastra.connect import connect_desktop
+
+        if self._real is None:
+            return {"ok": False, **self.get_connection()}
+        return connect_desktop(self._config_file())
+
+    @staticmethod
+    def _config_file() -> Path | None:
+        from radastra.config import ConfigError, find_config_path
+
+        try:
+            return find_config_path()
+        except ConfigError:
+            return None
 
     def open_releases(self) -> dict:
         """Ouvre la page des versions dans le navigateur (E61), seulement au clic ; Radastra ne se connecte pas."""

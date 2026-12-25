@@ -577,6 +577,36 @@ def test_navigateur_proposition_a_valider(galaxy: Galaxy) -> None:
     galaxy.check()
 
 
+def test_navigateur_recherche(galaxy: Galaxy) -> None:
+    """E62 : Ctrl+F, des mots sans accents, un clic : la note s'ouvre et son étoile est choisie."""
+    page = galaxy.page
+    page.keyboard.press("Control+f")
+    search, field = page.locator("#search"), page.locator("#search input")
+    expect(search).to_be_visible()
+    expect(field).to_be_focused()
+    field.fill("levain")
+    first = search.locator("button.proposal").first
+    expect(first).to_contain_text("evain")
+    title = first.locator(".title").inner_text()
+    first.click()
+    expect(search).to_be_hidden()
+    expect(page.locator("#note")).to_contain_text(title)
+    assert galaxy.state()["focused"]
+    page.locator("#search-toggle").click()
+    expect(page.locator("#note")).to_be_hidden()
+    expect(field).to_have_value("levain")
+    field.fill("motquinexistepas")
+    expect(search.locator("p.empty")).to_be_visible()
+    page.locator("#inbox-toggle").click()  # E47 : un seul panneau
+    expect(search).to_be_hidden()
+    page.locator("#search-toggle").click()
+    expect(page.locator("#inbox")).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(search).to_be_hidden()
+    expect(page.locator("#connect-toggle")).to_be_hidden()  # B1 : absent de la démo
+    galaxy.check()
+
+
 def test_navigateur_lu_par_claude_mene_a_l_etoile(galaxy: Galaxy) -> None:
     """Un clic sur une note de « Lu par Claude » vole vers son étoile et ouvre la note."""
     galaxy.calm()

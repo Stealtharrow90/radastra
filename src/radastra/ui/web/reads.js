@@ -103,6 +103,8 @@ window.RadastraReads = (function () {
       if (!settings.hidden) document.getElementById("settings-toggle").click();
       if (!document.getElementById("inbox").hidden) document.getElementById("inbox-toggle").click();
       if (window.RadastraReader) window.RadastraReader.close();
+      if (window.RadastraSearch) window.RadastraSearch.close();
+      if (window.RadastraConnect) window.RadastraConnect.close();
     }
     panel().hidden = !value;
     toggle().setAttribute("aria-expanded", String(value));

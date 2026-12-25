@@ -17,6 +17,8 @@
 <aside id="legend" class="panel legend" hidden></aside>
 <div id="card" class="panel card" hidden></div>
 <div class="toolbar">
+  <button id="connect-toggle" type="button" class="main" aria-expanded="false" aria-controls="connect" hidden></button>
+  <button id="search-toggle" type="button" aria-expanded="false" aria-controls="search" hidden></button>
   <button id="reads-toggle" type="button" aria-expanded="false" aria-controls="reads" hidden></button>
   <button id="inbox-toggle" type="button" aria-expanded="false" aria-controls="inbox" hidden></button>
   <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"></button>
@@ -45,6 +47,7 @@
   <div id="vault-section" class="vault-section" hidden>
     <span id="vault-section-title" class="title"></span>
     <button id="vault-choose" type="button" class="main" hidden></button>
+    <button id="connect-open" type="button" hidden></button>
     <button id="example-open" type="button" hidden></button>
   </div>
   <p id="app-version" class="app-version" hidden></p>
@@ -54,6 +57,8 @@
 <div id="choose" class="choose" role="alertdialog" aria-modal="true" aria-labelledby="choose-text" hidden></div>
 <div id="tour" class="tour" role="dialog" aria-labelledby="tour-title" hidden></div>
 <div id="inbox" class="panel inbox" hidden></div>
+<div id="search" class="panel inbox" role="search" hidden></div>
+<div id="connect" class="panel inbox" hidden></div>
 <div id="reads" class="panel inbox" hidden></div>
 <div id="note" class="panel inbox reader" hidden></div>
 <div id="help" class="help"></div>
@@ -70,6 +75,8 @@
 <script src="inbox.js"></script>
 <script src="reads.js"></script>
 <script src="reader.js"></script>
+<script src="search.js"></script>
+<script src="connect.js"></script>
 <script src="galaxy.js"></script>
 </body>
 </html>

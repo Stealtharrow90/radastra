@@ -2054,6 +2054,8 @@
     if (window.RadastraTour) window.RadastraTour.init(texts, data.session); // visite guidée (E49)
     if (window.RadastraReads) window.RadastraReads.init(texts, data.nodes); // « Ce que Claude a lu » (E38)
     if (window.RadastraReader) window.RadastraReader.init(texts, data.nodes); // lecture d'une note (E41)
+    if (window.RadastraSearch) window.RadastraSearch.init(texts, data.nodes); // recherche (E62)
+    if (window.RadastraConnect) window.RadastraConnect.init(texts, data.session); // branchement à Claude (section 30)
     document.title = texts.title || "Radastra";
     document.getElementById("help").textContent = texts.help || "";
     setCalm(calm);

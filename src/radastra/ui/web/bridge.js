@@ -95,6 +95,36 @@ window.RadastraBridge = {
   },
 
   // Coffre d'exemple (K10, K12) : { ok }. Absents de la démo, qui n'a qu'un coffre.
+  // Recherche dans les notes (E62) ; la démo cherche dans ses propres textes.
+  searchNotes: function (query) {
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.search_notes) {
+      return window.pywebview.api.search_notes(String(query));
+    }
+    var demo = window.RADASTRA_DEMO || {}, bodies = demo.bodies || {};
+    function fold(text) { return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+    var words = fold(query).split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
+    var items = !words.length ? [] : (demo.nodes || []).filter(function (n) {
+      var text = fold(n.title + " " + (bodies[n.id] || ""));
+      return words.every(function (word) { return text.indexOf(word) >= 0; });
+    }).sort(function (a, b) {
+      function inTitle(n) { return words.some(function (word) { return fold(n.title).indexOf(word) >= 0; }) ? 0 : 1; }
+      return inTitle(a) - inTitle(b);
+    }).slice(0, 10).map(function (n) {
+      var line = (bodies[n.id] || "").split("\n").find(function (row) { return fold(row).indexOf(words[0]) >= 0; });
+      return { path: n.id, title: n.title, line: (line || "").trim().slice(0, 200) };
+    });
+    return Promise.resolve({ items: items });
+  },
+
+  // Branchement à Claude (section 30) ; absent de la démo.
+  getConnection: function () {
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.get_connection) {
+      return window.pywebview.api.get_connection();
+    }
+    return Promise.reject(new Error("pywebview"));
+  },
+  connectClaude: function () { return window.RadastraBridge._call("connect_claude"); },
+
   openExample: function () { return window.RadastraBridge._call("open_example"); },
   openReal: function () { return window.RadastraBridge._call("open_real"); },
   resetExample: function () { return window.RadastraBridge._call("reset_example"); },

@@ -591,6 +591,8 @@ window.RadastraInbox = (function () {
       var settings = document.getElementById("settings");
       if (!settings.hidden) document.getElementById("settings-toggle").click();
       if (window.RadastraReads) window.RadastraReads.close();
+      if (window.RadastraSearch) window.RadastraSearch.close();
+      if (window.RadastraConnect) window.RadastraConnect.close();
       if (window.RadastraReader) window.RadastraReader.close();
     }
     panel().hidden = !value;

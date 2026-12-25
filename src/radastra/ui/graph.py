@@ -22,6 +22,8 @@ NO_DOMAIN = ""  # notes à la racine du coffre
 
 # Textes de la page (E11), clés des fichiers locales.
 TEXT_KEYS = (
+    "search", "search_hint", "search_none",
+    "connect", "connect_no_vault", "connect_temporary", "connect_missing", "connect_unreadable", "connect_off", "connect_broken", "connect_on", "connect_what", "connect_go", "connect_done", "connect_failed", "connect_code", "connect_other", "connect_other_hint", "connect_copy", "connect_copied", "connect_copy_failed",
     "title", "calm", "calm_off", "legend", "notes", "links", "updated", "author",
     "domain", "no_domain", "stale", "loading", "empty", "no_webgl", "help", "spacing", "settings", "sky_fixed", "flat", "speed",
     "theme", "theme_realistic", "theme_contrast", "theme_custom", "colors_reset",
