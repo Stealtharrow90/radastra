@@ -222,10 +222,15 @@ def write_proposal(
     domain: str = "",
     tags: Sequence[str] = (),
     now: datetime | None = None,
+    local: bool = False,
 ) -> str:
-    """Dépose une proposition ; renvoie le nom du fichier créé (W2 à W11, W14)."""
+    """Dépose une proposition ; renvoie le nom du fichier créé (W2 à W11, W14).
+
+    `local` : reçue du serveur local, et non de claude.ai (W9).
+    """
     now = now or datetime.now().astimezone()
-    stem, data = prepare(title, summary, body, domain, tags, now)
+    source = f"assistant de cet ordinateur via Radastra ({now:%Y-%m-%d})" if local else None
+    stem, data = prepare(title, summary, body, domain, tags, now, source)
     with _WRITE_LOCK:
         inbox = inbox_dir(config)
         if count_pending(inbox) >= MAX_PENDING:

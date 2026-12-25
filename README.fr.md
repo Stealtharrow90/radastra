@@ -15,7 +15,7 @@ Radastra donne à Claude une mémoire faite de vos propres notes Markdown, sur v
 ## Ce que vous y gagnez
 
 - **Vous voyez ce que Claude a lu.** Les notes lues ces deux dernières heures sont entourées dans la galaxie et listées sous « Lu par Claude ».
-- **Vous décidez ce qu'il garde.** Une note proposée par Claude attend dans « À valider » : « Garder », « Corriger » ou « Refuser ». Ce qui ressemble à un mot de passe ou à une clé est signalé avant. Pour l'instant, vous y collez vous-même les propositions de Claude ; elles n'arrivent toutes seules que depuis claude.ai, avec l'[accès à distance](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/acces-a-distance.md).
+- **Vous décidez ce qu'il garde.** Une note proposée par Claude attend dans « À valider » : « Garder », « Corriger » ou « Refuser ». Ce qui ressemble à un mot de passe ou à une clé est signalé avant. Claude ne propose que si vous lui demandez de retenir quelque chose.
 - **Tout reste à vous.** Des fichiers Markdown ordinaires, lisibles avec ou sans [Obsidian](https://obsidian.md). Un coffre Obsidian existant marche tel quel.
 - **Claude lit peu.** D'abord un court « réveil », puis le sommaire d'un domaine, puis seulement les notes utiles.
 - **Pas de page blanche.** « Importer ce que Claude sait de moi » prépare un message pour claude.ai ; vous collez la réponse dans « À valider » et gardez ce qui est juste.
@@ -91,7 +91,7 @@ Essayé en décembre 2026 avec l'application ChatGPT pour Windows, forfait gratu
 3. Nom : `radastra`. Type : « STDIO ». Commande à lancer : celle que donne le panneau « Brancher à Claude » sous « Autre assistant », par exemple `C:\Users\<vous>\AppData\Local\Programs\Radastra\radastra.exe` (barres simples, sans guillemets). Laissez le reste vide, puis « Enregistrer ».
 4. Ouvrez une nouvelle conversation en mode « Work » et demandez par exemple : « D'après ma mémoire Radastra, … ».
 
-Les notes que ChatGPT lit sont transmises à OpenAI, comme celles que Claude lit le sont à Anthropic. Les outils de Radastra restent en lecture seule, mais en mode « Work », ChatGPT peut modifier lui-même des fichiers si vous lui indiquez le dossier de votre coffre. Radastra lui demande de suivre vos règles ou, sans règles, d'attendre votre accord : c'est une consigne, pas un verrou.
+Les notes que ChatGPT lit sont transmises à OpenAI, comme celles que Claude lit le sont à Anthropic. Les outils de Radastra ne peuvent pas modifier vos notes (depuis la version 0.1.6, ils peuvent déposer une proposition dans « À valider » ; pas encore essayé avec ChatGPT), mais en mode « Work », ChatGPT peut modifier lui-même des fichiers si vous lui indiquez le dossier de votre coffre. Radastra lui demande de suivre vos règles ou, sans règles, de ne pas toucher aux fichiers : c'est une consigne, pas un verrou.
 
 ## Commandes
 

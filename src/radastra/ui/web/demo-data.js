@@ -1204,7 +1204,7 @@ window.RADASTRA_DEMO = {
   "tour_reads_title": "Ce que Claude a lu",
   "tour_reads": "Quand Claude lit une note, un anneau doré s'allume autour de son étoile. Ce panneau liste les notes lues depuis 2 heures, avec une estimation des tokens.",
   "tour_inbox_title": "À valider",
-  "tour_inbox": "Depuis le téléphone ou le web, Claude ne peut pas écrire dans le coffre : il dépose des propositions ici. Tu les relis, puis tu les gardes, les corriges ou les refuses. Le même panneau prépare aussi les règles d'écriture à donner à Claude Code.",
+  "tour_inbox": "Quand tu demandes à Claude de retenir quelque chose, il dépose une proposition ici, sans toucher à tes notes. Tu les relis, puis tu les gardes, les corriges ou les refuses. Le même panneau prépare aussi les règles d'écriture à donner à Claude Code.",
   "tour_settings_title": "Les Réglages",
   "tour_settings": "Ici : vue à plat, formes selon le type, couleurs, format de la date… Le bouton « Mode calme », en haut, arrête les mouvements. Les petits « ? » expliquent les mots, et « Revoir la visite » relance cette visite.",
   "vault_section": "Coffre",

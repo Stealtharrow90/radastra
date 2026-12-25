@@ -319,7 +319,7 @@
   "ui.tour_reads_title": "What Claude read",
   "ui.tour_reads": "When Claude reads a note, a gold ring lights up around its star. This panel lists the notes read in the last 2 hours, with an estimate of the tokens.",
   "ui.tour_inbox_title": "To review",
-  "ui.tour_inbox": "From the phone or the web, Claude cannot write in the vault: it leaves proposals here. You read them, then keep, correct or refuse each one. The same panel also prepares the writing rules to give Claude Code.",
+  "ui.tour_inbox": "When you ask Claude to remember something, it leaves a proposal here, without touching your notes. You read them, then keep, correct or refuse each one. The same panel also prepares the writing rules to give Claude Code.",
   "ui.tour_settings_title": "Settings",
   "ui.tour_settings": "Here: flat view, shapes by type, colours, date format… The “Calm mode” button, at the top, stops the movement. The small “?” explain the words, and “Replay the tour” starts this tour again.",
   "ui.tour_age_none_title": "How old notes are",

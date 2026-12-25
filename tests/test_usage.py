@@ -67,7 +67,7 @@ async def test_une_ligne_par_appel_sans_contenu(config) -> None:
 @pytest.mark.anyio
 async def test_mode_http_et_memory_write(config) -> None:
     """U1 : le mode est noté ; memory_write compte aussi (réponse courte)."""
-    async with Client(build_server(config, proposals=True)) as client:
+    async with Client(build_server(config, remote=True)) as client:
         await client.call_tool("memory_write", {"title": "Essai", "summary": "r", "body": SECRET})
     (line,) = log_lines(config)
     assert line["tool"] == "memory_write" and line["mode"] == "http"

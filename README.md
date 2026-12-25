@@ -17,7 +17,7 @@ Radastra gives Claude a memory made of your own Markdown notes, on your computer
 ## What you get
 
 - **You see what Claude read.** Notes read in the last two hours are circled in the galaxy and listed under "Read by Claude".
-- **You decide what it keeps.** A note suggested by Claude waits in "To review": "Keep", "Correct" or "Refuse". Anything that looks like a password or a key is flagged first. For now, you paste Claude's suggestions there yourself; they only arrive on their own from claude.ai, with [remote access](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/remote-access.md).
+- **You decide what it keeps.** A note suggested by Claude waits in "To review": "Keep", "Correct" or "Refuse". Anything that looks like a password or a key is flagged first. Claude only suggests when you ask it to remember something.
 - **It stays yours.** Plain Markdown files, readable with or without [Obsidian](https://obsidian.md). An existing Obsidian vault works as it is.
 - **Claude reads little.** A short "wake-up" note first, then the summary of a domain, then only the notes it needs.
 - **No blank page.** "Import what Claude knows about me" prepares a message for claude.ai; you paste the reply into "To review" and keep what is right.
@@ -93,7 +93,7 @@ Tried in December 2026 with the ChatGPT app for Windows, on the free plan, in "W
 3. Name: `radastra`. Type: "STDIO". Command to launch: the one the "Connect to Claude" panel gives under "Another assistant", for example `C:\Users\<you>\AppData\Local\Programs\Radastra\radastra.exe` (single backslashes, no quotes). Leave the rest empty, then save.
 4. Start a new conversation in "Work" mode and ask, for example: "According to my Radastra memory, …".
 
-The notes ChatGPT reads are sent to OpenAI, just as the ones Claude reads are sent to Anthropic. Radastra's tools stay read-only, but in "Work" mode ChatGPT can change files itself if you tell it where your vault folder is. Radastra asks it to follow your rules or, without rules, to wait for your approval: this is guidance, not a lock.
+The notes ChatGPT reads are sent to OpenAI, just as the ones Claude reads are sent to Anthropic. Radastra's tools cannot change your notes (since version 0.1.6 they can drop a suggestion into "To review"; not tried with ChatGPT yet), but in "Work" mode ChatGPT can change files itself if you tell it where your vault folder is. Radastra asks it to follow your rules or, without rules, to leave the files alone: this is guidance, not a lock.
 
 ## Commands
 
