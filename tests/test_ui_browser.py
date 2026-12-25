@@ -1013,10 +1013,22 @@ def test_navigateur_etoile_visee_parmi_des_voisines(galaxy: Galaxy) -> None:
 # --- Animation du logo au lancement (E60) -----------------------------------------------------
 
 
+# La plongée dure une seconde : sur une machine de GitHub sans carte graphique, une seule image peut
+# prendre plus longtemps, et la plongée est sautée. La vidéo ralentit donc cinq fois après son début.
+SLOW_DIVE = """
+    (function slow() {
+      const video = document.querySelector('#opening video');
+      if (video && video.currentTime > 0.5 && video.playbackRate === 1) video.playbackRate = 0.2;
+      requestAnimationFrame(slow);
+    })();
+"""
+
+
 @pytest.fixture
 def opening_page(browser: Any, server: str) -> Iterator[Any]:
     """Démo ouverte sans rien couper : l'animation du logo se joue."""
     context = browser.new_context(viewport=VIEWPORT)
+    context.add_init_script(SLOW_DIVE)
     page = context.new_page()
     page.set_default_timeout(30000 * SLOW)
     errors: list[str] = []
@@ -1048,6 +1060,7 @@ def test_animation_du_logo_puis_galaxie(opening_page: Any) -> None:
 def test_animation_du_logo_camera_tout_droit(browser: Any, server: str) -> None:
     """E60 : la galaxie apparaît au centre du cœur de l'étoile, et la caméra avance sans tourner."""
     context = browser.new_context(viewport=VIEWPORT)
+    context.add_init_script(SLOW_DIVE)
     context.add_init_script("""
         window.path = [];
         (function look() {
