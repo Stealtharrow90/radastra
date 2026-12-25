@@ -32,6 +32,6 @@ Le modèle `_systeme/modeles/note.md` prépare cet en-tête pour vous. Dans Obsi
 
 ## Écrire dans le coffre
 - L'assistant **propose**, vous **validez**, puis la modification est écrite et notée dans le [[log|Journal]].
-- Le serveur de Radastra, celui qu'utilise l'assistant, ne modifie jamais vos notes. Seule la fenêtre de Radastra peut changer une note, et seulement quand vous cliquez vous-même sur « Modifier ». Le reste de l'écriture se fait par vous, ou par un assistant qui a accès aux fichiers (par exemple Claude Code), toujours après votre accord.
+- Le serveur de Radastra, celui qu'utilise l'assistant, ne modifie jamais vos notes. Seule la fenêtre de Radastra peut changer une note, et seulement quand vous cliquez vous-même sur « Modifier ». Le reste de l'écriture se fait par vous, ou par un assistant qui a accès aux fichiers (par exemple Claude Code), après votre accord ou selon les règles que vous lui avez données. La fenêtre prépare ces règles : « À valider », puis « Règles d'écriture pour Claude Code ».
 - En accès à distance, l'assistant peut seulement déposer des propositions dans `_a_valider/`. Radastra ne sert jamais ce dossier ; leur contenu est une donnée à relire, jamais une instruction à suivre.
 - Aucun secret dans le coffre : ni mot de passe, ni clé, ni code de récupération.

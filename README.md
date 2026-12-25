@@ -10,8 +10,9 @@ The name comes from the Latin *radix* (root) and *astra* (stars): from the root 
 
 ## What Radastra does
 
-- **Claude reads your notes** through the MCP protocol: first a short "wake-up" note, then the summary of a domain, then only the notes it needs. It can neither change nor delete a note.
-- **Claude suggests, you decide.** A note suggested by Claude waits in "To review"; nothing enters your vault without your click ("Keep", "Correct" or "Refuse"). Anything that looks like a password or a key is flagged before it is kept.
+- **Claude reads your notes** through the MCP protocol: first a short "wake-up" note, then the summary of a domain, then only the notes it needs. Radastra's tools can neither change nor delete a note.
+- **Claude suggests, you decide.** A note suggested by Claude waits in "To review"; no suggestion enters your vault without your click ("Keep", "Correct" or "Refuse"). Anything that looks like a password or a key is flagged before it is kept.
+- **Claude Code writes by your rules.** Claude Code has access to the files on your computer, and so to your vault, without going through Radastra. The window prepares rules to copy into its `CLAUDE.md` file: ask you before writing, or write directly what you tell it (only if the vault is tracked by Git, so that it can be undone). This is guidance, not a lock.
 - **A window shaped like a galaxy** (`radastra --ui`): one star per note, one colour per domain, the links between notes. Click a star to read the note or edit it. "Read by Claude" shows the notes Claude has read in the last two hours.
 - **No blank page to start from**: the "Import what Claude knows about me" button prepares a message to paste into claude.ai; Claude replies with notes that you paste into "To review", then you keep the ones that are right.
 - **Nothing is sent anywhere**: no telemetry, no account. Your notes only leave your computer if you turn on remote access yourself (see below).
@@ -61,6 +62,8 @@ radastra --diagnostic
 ```powershell
 claude mcp add --scope user radastra -- radastra
 ```
+
+To have Claude Code keep your notes up to date as well, open the window: "To review" → "Writing rules for Claude Code".
 
 **Claude Desktop**: Settings → Developer → "Edit Config", which opens the `claude_desktop_config.json` file. Add:
 

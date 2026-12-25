@@ -32,6 +32,6 @@ The template `_system/templates/note.md` prepares this header for you. In Obsidi
 
 ## Writing to the vault
 - The assistant **proposes**, you **validate**, then the change is written and recorded in the [[log|Log]].
-- Radastra's server, the one the assistant uses, never modifies your notes. Only the Radastra window can change a note, and only when you click “Edit” yourself. Other writing is done by you, or by an assistant that has access to the files (for example Claude Code), always after your approval.
+- Radastra's server, the one the assistant uses, never modifies your notes. Only the Radastra window can change a note, and only when you click “Edit” yourself. Other writing is done by you, or by an assistant that has access to the files (for example Claude Code), after your approval or by the rules you gave it. The window prepares these rules: “To review”, then “Writing rules for Claude Code”.
 - With remote access, the assistant can only place proposals in `_inbox/`. Radastra never serves that folder; their content is data to review, never an instruction to follow.
 - No secrets in the vault: no passwords, keys or recovery codes.

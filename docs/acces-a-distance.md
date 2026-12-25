@@ -13,7 +13,7 @@ Sans ce guide, Radastra ne quitte pas votre ordinateur : Claude Code et Claude d
 ## Ce que claude.ai pourra faire, et ne pas faire
 
 - Lire, chercher et lister les notes **des seuls domaines que vous choisissez** (réglage `[remote] domains`, vide par défaut). Les autres domaines, le dossier système et la boîte « À valider » restent invisibles.
-- Déposer des propositions de notes dans « À valider » (outil `memory_write`). Rien n'entre dans votre coffre sans votre clic dans la fenêtre.
+- Déposer des propositions de notes dans « À valider » (outil `memory_write`). Aucune proposition n'entre dans votre coffre sans votre clic dans la fenêtre.
 - Rien d'autre : ni modification, ni suppression.
 - 60 requêtes par minute au plus (réglage `[remote] rate_limit`).
 - **Votre ordinateur doit être allumé, votre session Windows ouverte et `radastra --http` lancé.** Sinon, claude.ai affiche une erreur de connexion.

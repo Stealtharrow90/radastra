@@ -10,8 +10,9 @@ Le nom vient du latin *radix* (racine) et *astra* (étoiles) : de la racine aux 
 
 ## Ce que fait Radastra
 
-- **Claude lit vos notes** par le protocole MCP : d'abord un court « réveil », puis le sommaire d'un domaine, puis seulement les notes utiles. Il ne peut ni modifier ni supprimer une note.
-- **Claude propose, vous décidez.** Une note proposée par Claude attend dans « À valider » ; rien n'entre dans votre coffre sans votre clic (« Garder », « Corriger » ou « Refuser »). Ce qui ressemble à un mot de passe ou à une clé est signalé avant d'être gardé.
+- **Claude lit vos notes** par le protocole MCP : d'abord un court « réveil », puis le sommaire d'un domaine, puis seulement les notes utiles. Les outils de Radastra ne peuvent ni modifier ni supprimer une note.
+- **Claude propose, vous décidez.** Une note proposée par Claude attend dans « À valider » ; aucune proposition n'entre dans votre coffre sans votre clic (« Garder », « Corriger » ou « Refuser »). Ce qui ressemble à un mot de passe ou à une clé est signalé avant d'être gardé.
+- **Claude Code écrit selon vos règles.** Claude Code a accès aux fichiers de votre ordinateur, donc aussi à votre coffre, sans passer par Radastra. La fenêtre prépare des règles à copier dans son fichier `CLAUDE.md` : vous demander avant d'écrire, ou écrire directement ce que vous lui dites (seulement si le coffre est suivi par Git, pour pouvoir annuler). C'est une consigne, pas un verrou.
 - **Une fenêtre en forme de galaxie** (`radastra --ui`) : une étoile par note, une couleur par domaine, les liens entre les notes. Cliquez une étoile pour lire la note ou la modifier. « Lu par Claude » montre les notes que Claude a lues ces deux dernières heures.
 - **Démarrer sans page blanche** : le bouton « Importer ce que Claude sait de moi » prépare un message à coller dans claude.ai ; Claude répond avec des notes que vous collez dans « À valider », puis vous gardez celles qui sont justes.
 - **Rien n'est envoyé** : aucune télémétrie, aucun compte. Vos notes ne quittent l'ordinateur que si vous activez vous-même l'accès à distance (voir plus bas).
@@ -61,6 +62,8 @@ radastra --diagnostic
 ```powershell
 claude mcp add --scope user radastra -- radastra
 ```
+
+Pour que Claude Code tienne aussi vos notes à jour, ouvrez la fenêtre : « À valider » → « Règles d'écriture pour Claude Code ».
 
 **Claude de bureau** : menu Réglages → Développeur → « Modifier la configuration », ce qui ouvre le fichier `claude_desktop_config.json`. Ajoutez-y :
 

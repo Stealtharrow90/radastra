@@ -13,7 +13,7 @@ Without this guide, Radastra never leaves your computer: Claude Code and Claude 
 ## What claude.ai will be able to do, and not do
 
 - Read, search and list the notes **of the domains you choose, and only those** (setting `[remote] domains`, empty by default). Other domains, the system folder and the "To review" inbox stay invisible.
-- Drop note suggestions into "To review" (the `memory_write` tool). Nothing enters your vault without your click in the window.
+- Drop note suggestions into "To review" (the `memory_write` tool). No suggestion enters your vault without your click in the window.
 - Nothing else: no editing, no deleting.
 - At most 60 requests per minute (setting `[remote] rate_limit`).
 - **Your computer must be on, your Windows session open and `radastra --http` running.** Otherwise claude.ai shows a connection error.
