@@ -13,6 +13,7 @@ window.RadastraOpening = (function () {
   var FADE_MS = 250, MENUS_MS = 500, MENUS_FADE_MS = 900;
 
   var root = null, video = null, callback = null;
+  var follow = null; // place du centre de la galaxie à l'écran pendant l'arrivée (écart au milieu)
   var ready = false, diving = false, done = true, started = 0;
 
   function stored(storage, key) {
@@ -31,15 +32,19 @@ window.RadastraOpening = (function () {
     return { radius: 19.38 / width, y: -0.515625 * left / width * H / 2 }; // y : écart au centre
   }
 
-  // Pendant la plongée, l'étoile ne bouge pas à l'écran et la galaxie derrière non plus :
-  // la caméra avance tout droit. (Dans la vidéo, l'étoile glisse vers le milieu : on compense.)
+  function wholeScale() { // tout le logo reste visible
+    return Math.min(window.innerHeight / H, window.innerWidth / (W * 0.58));
+  }
+
+  // Pendant la plongée, la caméra avance tout droit : l'étoile reste pile devant le centre de la
+  // galaxie. (Dans la vidéo, elle glisse vite vers le milieu : on compense.)
   function place(d) {
     var w = window.innerWidth, h = window.innerHeight;
-    // Tout le logo reste visible ; pendant la plongée, l'image s'étend jusqu'à couvrir la fenêtre.
-    var whole = Math.min(h / H, w / (W * 0.58)), cover = Math.max(h / H, w / W);
+    // Pendant la plongée, l'image s'étend jusqu'à couvrir la fenêtre.
+    var whole = wholeScale(), cover = Math.max(h / H, w / W);
     var base = whole + (cover - whole) * smooth(d * 2);
-    var star = core(d), y = core(0).y * base; // y : place de l'étoile à l'écran, écart au centre
-    var scale = base * Math.max(1, (H / 2 - core(0).y) / (H / 2 - star.y)); // le bas de l'image reste couvert
+    var star = core(d), y = follow ? follow() : core(0).y * whole; // place de l'étoile à l'écran, écart au centre
+    var scale = base * Math.max(1, (H / 2 - y / base) / (H / 2 - star.y), (H / 2 + y / base) / (H / 2 + star.y)); // haut et bas de l'image restent couverts
     video.style.transform = "translate(-50%, -50%) translate(0, " + (y - star.y * scale) + "px) scale(" + scale + ")";
     if (d <= 0) return;
     var radius = star.radius * scale;
@@ -53,7 +58,7 @@ window.RadastraOpening = (function () {
   function release() { // la galaxie commence son arrivée (E29)
     var run = callback;
     callback = null;
-    if (run) run(diving); // vrai : on arrive par l'étoile
+    if (run) follow = run(diving, core(0).y * wholeScale()) || null; // vrai : on arrive par l'étoile, placée là
   }
 
   function finish(fade) {

@@ -1045,15 +1045,20 @@ def test_animation_du_logo_puis_galaxie(opening_page: Any) -> None:
     expect(page.locator("#logo-opening")).to_be_checked()
 
 
-def test_animation_du_logo_sans_mouvement_vertical(browser: Any, server: str) -> None:
-    """E60 : à la traversée de l'étoile, ni elle ni la galaxie ne glissent (la caméra semblait se lever)."""
+def test_animation_du_logo_camera_tout_droit(browser: Any, server: str) -> None:
+    """E60 : la galaxie apparaît au centre du cœur de l'étoile, et la caméra avance sans tourner."""
     context = browser.new_context(viewport=VIEWPORT)
     context.add_init_script("""
         window.path = [];
         (function look() {
-          const o = document.getElementById('opening'), g = document.getElementById('galaxy');
+          const o = document.getElementById('opening'), debug = window.RADASTRA_DEBUG;
           const hole = o && /at 50% ([-\\d.]+)px/.exec(o.style.maskImage || '');
-          if (hole && g) path.push([parseFloat(hole[1]), g.getBoundingClientRect().top]);
+          if (hole && debug && debug.framed()) {
+            const camera = debug.graph.camera(), at = debug.graph.controls().target;
+            camera.updateMatrixWorld();
+            const q = camera.quaternion;
+            path.push({ star: parseFloat(hole[1]), turn: [q.x, q.y, q.z, q.w], position: camera.position.toArray(), at: at.toArray() });
+          }
           requestAnimationFrame(look);
         })();
     """)
@@ -1063,12 +1068,24 @@ def test_animation_du_logo_sans_mouvement_vertical(browser: Any, server: str) ->
     page.wait_for_function("() => window.path.length > 0")
     _wait_opened(page)
     path = page.evaluate("() => window.path")
+    # Fin de l'arrivée : la caméra vise le cœur de la galaxie.
+    page.wait_for_function("""() => {
+      const at = window.RADASTRA_DEBUG.graph.controls().target.toArray().join();
+      const still = window.lastAt === at; window.lastAt = at; return still;
+    }""", polling=300)
+    heart = page.evaluate("() => window.RADASTRA_DEBUG.graph.controls().target.toArray()")
+    fov = page.evaluate("() => window.RADASTRA_DEBUG.graph.camera().fov")
     context.close()
     assert len(path) >= 3
-    stars, galaxies = zip(*path)
-    assert max(galaxies) == min(galaxies)
-    # L'image s'étend un peu en début de plongée si la fenêtre n'a pas ses proportions.
-    assert max(stars) - min(stars) < VIEWPORT["height"] * 0.03
+    first = path[0]["turn"]
+    half = VIEWPORT["height"] / 2
+    for step in path:
+        assert step["turn"] == pytest.approx(first, abs=1e-4)  # aucune rotation
+        # Place du cœur de la galaxie à l'écran : écart à la visée, rapporté à la distance.
+        gap, distance = math.dist(step["at"], heart), math.dist(step["position"], step["at"])
+        galaxy_y = half - gap / distance / math.tan(math.radians(fov / 2)) * half
+        assert step["star"] == pytest.approx(galaxy_y, abs=6)  # une image d'écart au plus
+    assert path[0]["star"] < half * 0.7  # l'étoile est bien dans le haut de la fenêtre
 
 
 @pytest.mark.parametrize("gesture", ["clic", "touche"])

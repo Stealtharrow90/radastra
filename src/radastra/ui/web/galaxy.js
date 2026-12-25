@@ -1534,9 +1534,39 @@
 
   function fly(position, lookAt, duration) {
     var ms = duration === undefined ? flight(FLIGHT_MS) : duration;
+    straight = 0;
     flying = true;
     graph.cameraPosition(position, lookAt, ms);
     window.setTimeout(function () { flying = false; }, ms + 50);
+  }
+
+  // Arrivée par l'étoile du logo (E60) : la caméra part de plus bas et avance en ligne droite, sans
+  // jamais tourner. La galaxie apparaît donc derrière l'étoile (`starY` pixels du milieu de la fenêtre),
+  // puis rejoint le milieu en grandissant. Renvoie sa place du moment : l'étoile la suit.
+  var straight = 0; // vol en ligne droite en cours (0 : aucun)
+  function flyStraight(view, far, duration, starY) {
+    var p = view.lookAt, camera = graph.camera(), id = straight = performance.now();
+    var toCamera = new THREE.Vector3(view.position.x - p.x, view.position.y - p.y, view.position.z - p.z);
+    var perPixel = Math.tan((camera.fov * Math.PI) / 360) / (window.innerHeight / 2);
+    var side = new THREE.Vector3().crossVectors(camera.up, toCamera);
+    var shift = side.cross(toCamera).normalize().multiplyScalar(-starY * perPixel * toCamera.length() * far); // vers le bas
+    function left() { var k = Math.min(1, (performance.now() - id) / duration); return (1 - k) * (1 - k); }
+    function move() {
+      if (straight !== id) return; // un autre déplacement a pris la main
+      var rest = left(), away = 1 + (far - 1) * rest;
+      var x = p.x + shift.x * rest, y = p.y + shift.y * rest, z = p.z + shift.z * rest;
+      graph.cameraPosition({ x: x + toCamera.x * away, y: y + toCamera.y * away, z: z + toCamera.z * away }, { x: x, y: y, z: z });
+      if (rest > 0) { window.requestAnimationFrame(move); return; }
+      straight = 0;
+      flying = false;
+    }
+    flying = true;
+    var controls = graph.controls();
+    if (controls && controls.addEventListener) controls.addEventListener("start", function () { // souris ou molette : la main passe
+      if (straight === id) { straight = 0; flying = false; }
+    });
+    move();
+    return function () { var rest = left(); return (starY * far * rest) / (1 + (far - 1) * rest); };
   }
 
   // Clic sur une étoile : elle devient le centre provisoire. La caméra s'en
@@ -1685,8 +1715,7 @@
   // Ouverture en vol (E29) : la caméra part de très loin dans la même
   // direction, puis plonge vers la vue d'ensemble. Instantané si le système
   // demande moins d'animations (E8).
-  function intro(fromLogo) {
-    var far = fromLogo === true ? LOGO_FAR : INTRO_FAR;
+  function intro(fromLogo, starY) {
     var view = frameView();
     var p = view.lookAt;
     framed = true; // la vue d'ensemble est celle de l'arrivée
@@ -1699,10 +1728,11 @@
       graph.cameraPosition(view.position, p);
       return;
     }
+    if (fromLogo === true && arrival) return flyStraight(view, LOGO_FAR, arrival, starY);
     graph.cameraPosition({
-      x: p.x + (view.position.x - p.x) * far,
-      y: p.y + (view.position.y - p.y) * far,
-      z: p.z + (view.position.z - p.z) * far,
+      x: p.x + (view.position.x - p.x) * INTRO_FAR,
+      y: p.y + (view.position.y - p.y) * INTRO_FAR,
+      z: p.z + (view.position.z - p.z) * INTRO_FAR,
     }, p);
     fly(view.position, p, arrival);
   }
@@ -1737,6 +1767,7 @@
     var p = place && isFinite(place.x) && isFinite(place.y) && isFinite(place.z) ? place : from;
     var azimuth = Math.atan2(dx, dz);
     var elevation = flat ? FLAT_ELEVATION : 0.15;
+    straight = 0;
     flying = true;
     graph.cameraPosition({
       x: p.x + distance * Math.cos(elevation) * Math.sin(azimuth),
