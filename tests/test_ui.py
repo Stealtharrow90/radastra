@@ -878,7 +878,7 @@ def test_aller_a_un_domaine() -> None:
     assert "if (domainFocus) return domainPlace(domainFocus.id) || { x: 0, y: 0, z: 0 };" in galaxy
     assert "    focused = node;\n    domainFocus = null;" in galaxy  # une étoile remplace le domaine
     assert "    focused = null;\n    domainFocus = null;\n    markLegend();" in galaxy  # retour
-    assert ".onBackgroundClick(function () { if (focused || domainFocus) unfocus(); })" in galaxy
+    assert ".onBackgroundClick(function () { if (!closeMenu() && (focused || domainFocus)) unfocus(); })" in galaxy
     assert 'b.setAttribute("aria-pressed", String(!!domainFocus && b.__domain === domainFocus.id));' in galaxy
     assert "    legend.hidden = false;\n    markLegend();" in galaxy
     css = (WEB / "style.css").read_text(encoding="utf-8")

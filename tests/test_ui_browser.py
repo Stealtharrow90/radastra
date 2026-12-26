@@ -634,6 +634,45 @@ def test_navigateur_caracteres_caches(galaxy: Galaxy) -> None:
     galaxy.check()
 
 
+def test_navigateur_clic_dans_le_vide_ferme_le_menu(galaxy: Galaxy) -> None:
+    """E63 : le clic dans le vide ferme chaque menu ; glisser ne ferme rien ; un texte en cours est gardé."""
+    page, inbox = galaxy.page, galaxy.page.locator("#inbox")
+    for name in ("settings", "inbox", "reads", "search"):
+        page.locator(f"#{name}-toggle").click()
+        expect(page.locator(f"#{name}")).to_be_visible()
+        galaxy.click_void()
+        expect(page.locator(f"#{name}")).to_be_hidden()
+        expect(page.locator(f"#{name}-toggle")).to_have_attribute("aria-expanded", "false")
+    page.locator("#settings-toggle").click()
+    page.mouse.move(300, 300)
+    page.mouse.down()
+    page.mouse.move(420, 340, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(200)
+    expect(page.locator("#settings")).to_be_visible()
+    page.keyboard.press("Escape")
+    # Texte collé pas encore envoyé, puis correction commencée : rien n'est perdu.
+    page.evaluate(FAKE_INBOX)
+    page.evaluate("() => { delete window.item.change; window.item.body = 'Texte'; }")
+    page.locator("#inbox-toggle").click()
+    inbox.locator("button.paste-open").first.click()
+    area = inbox.locator("textarea.paste-text")
+    area.fill("Une longue réponse")
+    galaxy.click_void()
+    expect(area).to_have_value("Une longue réponse")
+    area.fill("")
+    galaxy.click_void()
+    expect(inbox).to_be_hidden()
+    page.locator("#inbox-toggle").click()
+    inbox.locator("button.proposal").click()
+    inbox.locator("button.fix").click()
+    inbox.locator("textarea.edit-body").fill("Texte corrigé")
+    galaxy.click_void()
+    expect(inbox.locator(".inbox-confirm")).to_be_visible()
+    expect(inbox.locator("textarea.edit-body")).to_have_value("Texte corrigé")
+    galaxy.check()
+
+
 def test_navigateur_recherche_entree_rapide(galaxy: Galaxy) -> None:
     """E62 : Entrée tapée vite ouvre la note des mots actuels ; une note trop récente est annoncée."""
     page = galaxy.page

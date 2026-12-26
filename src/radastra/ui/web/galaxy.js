@@ -1660,6 +1660,21 @@
     },
   };
 
+  // Clic dans le vide pendant qu'un menu est ouvert : il se ferme, comme avec Échap (E63).
+  // Un texte en cours n'est jamais perdu : correction (une question est posée), texte collé
+  // pas encore envoyé (le panneau reste ouvert).
+  function closeMenu() {
+    if (window.RadastraTour && window.RadastraTour.isOpen()) return false; // la visite gère ses panneaux
+    var open = ["settings", "inbox", "reads", "search", "connect"].filter(function (id) {
+      return !document.getElementById(id).hidden;
+    })[0];
+    if (!open) return false;
+    var pasted = document.querySelector("#inbox .paste-text");
+    if (open === "inbox" && pasted && pasted.value.trim()) return true;
+    document.getElementById(open + "-toggle").click();
+    return true;
+  }
+
   // Clic dans le vide (ou second clic) : retour à la vue d'ensemble, autour du cœur.
   function unfocus() {
     focused = null;
@@ -2112,7 +2127,7 @@
       // que l'étoile, sinon l'événement est pris pour une durée de vol et la caméra
       // part vers une position impossible (écran noir).
       .onNodeClick(function (node) { focusOn(nearestStar(node)); }) // E59 : l'étoile visée
-      .onBackgroundClick(function () { if (focused || domainFocus) unfocus(); })
+      .onBackgroundClick(function () { if (!closeMenu() && (focused || domainFocus)) unfocus(); })
       // Après un glisser au clic-molette, la bibliothèque laisse l'étoile tenue
       // là où on l'a lâchée sur un axe déjà tenu : en vue à plat, retour au plan.
       .onNodeDragEnd(function (node) {
