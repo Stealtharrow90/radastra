@@ -6,10 +6,10 @@ VSVersionInfo(
     StringFileInfo([StringTable('040904B0', [
       StringStruct('CompanyName', 'Radastra'),
       StringStruct('FileDescription', 'Radastra'),
-      StringStruct('FileVersion', '0.1.5'),
+      StringStruct('FileVersion', '0.1.6'),
       StringStruct('LegalCopyright', '© 2026 Stealtharrow90 — AGPL-3.0-or-later'),
       StringStruct('ProductName', 'Radastra'),
-      StringStruct('ProductVersion', '0.1.5'),
+      StringStruct('ProductVersion', '0.1.6'),
     ])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])]),
   ]

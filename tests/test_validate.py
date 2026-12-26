@@ -264,7 +264,7 @@ def test_refuser_deux_clics() -> None:
 def test_page_boutons_et_domaine() -> None:
     """V2, V8 : choix du domaine et boutons seulement avec une vraie boîte (pas sur la démo)."""
     assert "if (data.domains && !item.too_big) box.appendChild(actions(item, data, { heading: heading, view: view }));" in INBOX_JS
-    assert "keep.disabled = !select.value;" in INBOX_JS
+    assert "keep.disabled = !ready();" in INBOX_JS
     assert "texts.inbox_new_domain.replace" in INBOX_JS
     assert "innerHTML" not in INBOX_JS  # E7 : du texte, jamais du HTML
 
@@ -428,7 +428,7 @@ def test_confirmation_stricte(config: Config) -> None:
 def test_page_correction_et_alerte() -> None:
     """V9, V11, V12 : la page envoie la correction avec « Garder », montre l'alerte et demande « Garder quand même »."""
     assert 'var fix = el("button", "fix", texts.inbox_edit);' in INBOX_JS
-    assert "var correction = dirty() ? { title: editing.title.value, body: editing.body.value, version: item.version } : null;" in INBOX_JS
+    assert "var correction = dirty() ? { title: editing.title.value, body: editing.body.value, version: item.version }" in INBOX_JS
     assert 'status === "sensitive"' in INBOX_JS and "send(newDomain, true)" in INBOX_JS
     assert "texts.inbox_sensitive.replace" in INBOX_JS
     assert "if (!value && dirty()) { leave(function () { open(false); }); return; }" in INBOX_JS

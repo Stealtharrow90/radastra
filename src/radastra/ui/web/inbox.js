@@ -37,7 +37,7 @@ window.RadastraInbox = (function () {
   }
 
   function meta(item) {
-    return [shortDate(item.proposed_at), item.domain].filter(Boolean).join(" · ");
+    return [shortDate(item.proposed_at), item.change ? texts.inbox_change : "", item.domain].filter(Boolean).join(" · ");
   }
 
   function showList(data) {
@@ -362,6 +362,24 @@ window.RadastraInbox = (function () {
     }).join(", ");
   }
 
+  // Caractères invisibles ou qui inversent l'écriture : montrés « [U+202E] », pour ne valider
+  // que ce qu'on voit (V13). Ceux qui composent un émoji restent tels quels.
+  function reveal(text) {
+    return text.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu, function (char, at) {
+      if (char === "\n" || char === "\t") return char;
+      var before = text.slice(Math.max(0, at - 2), at);
+      if (char === "\uFE0F" && /[\p{Emoji}]$/u.test(before)) return char;
+      if (char === "\u200D" && /[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]$/u.test(before) &&
+          /^\p{Extended_Pictographic}/u.test(text.slice(at + 1, at + 3))) return char;
+      return "[U+" + char.codePointAt(0).toString(16).toUpperCase().padStart(4, "0") + "]";
+    });
+  }
+
+  function hides(item) {
+    var parts = item.change ? item.change.rows.map(function (row) { return row.text; }).concat(item.change.new_summary) : [item.body];
+    return parts.some(function (text) { return reveal(text) !== text; });
+  }
+
   function showItem(item, data) {
     editing = null;
     var box = panel();
@@ -381,11 +399,48 @@ window.RadastraInbox = (function () {
       warn.setAttribute("role", "status");
       box.appendChild(warn);
     }
-    var view = el("pre", "body", item.too_big ? texts.inbox_too_big : item.body);
+    if (hides(item)) box.appendChild(el("p", "notice warn", texts.inbox_hidden));
+    if (item.change) {
+      box.appendChild(changeView(item.change));
+      if (data.domains) box.appendChild(actions(item, data, { heading: heading, view: null }));
+      back.focus();
+      return;
+    }
+    var view = el("pre", "body", item.too_big ? texts.inbox_too_big : reveal(item.body));
     box.appendChild(view);
     // Démo : pas de boîte réelle, donc ni domaines ni boutons (la liste suffit).
     if (data.domains && !item.too_big) box.appendChild(actions(item, data, { heading: heading, view: view }));
     back.focus();
+  }
+
+  // Modification proposée (section 32) : lignes retirées, lignes ajoutées, un peu de contexte.
+  // Le signe et le texte lu à l'écran disent la même chose que la couleur.
+  function changeView(change) {
+    var box = el("div", "change");
+    box.appendChild(el("p", "meta path", change.path)); // deux notes peuvent porter le même nom
+    if (change.status !== "ready") box.appendChild(el("p", "notice error", texts["inbox_err_" + (change.status === "stale" ? "stale" : "note_missing")]));
+    function row(kind, text) {
+      var line = el("div", "line " + kind);
+      var sign = el("span", "sign", kind === "old" ? "−" : kind === "new" ? "+" : " ");
+      if (kind !== "same") sign.setAttribute("aria-label", texts["inbox_change_" + kind]);
+      line.appendChild(sign);
+      line.appendChild(el("span", "text", reveal(text)));
+      return line;
+    }
+    if (change.new_summary) {
+      box.appendChild(el("p", "edit-label", texts.inbox_change_summary));
+      var summary = el("div", "diff");
+      summary.appendChild(row("old", change.old_summary));
+      summary.appendChild(row("new", change.new_summary));
+      box.appendChild(summary);
+    }
+    if (change.rows.length) {
+      box.appendChild(el("p", "edit-label", texts.inbox_change_text));
+      var diff = el("div", "diff");
+      change.rows.forEach(function (item) { diff.appendChild(row(item.kind, item.text)); });
+      box.appendChild(diff);
+    }
+    return box;
   }
 
   // Domaine où garder la note : ceux du coffre, plus celui que propose Claude s'il est nouveau (V2).
@@ -421,10 +476,13 @@ window.RadastraInbox = (function () {
     var row = el("div", "buttons");
     var fix = el("button", "fix", texts.inbox_edit);
     var refuse = el("button", "refuse", texts.inbox_refuse);
-    var keep = el("button", "keep", texts.inbox_keep);
+    var keep = el("button", "keep", item.change ? texts.inbox_change_apply : texts.inbox_keep);
+    // Une modification garde sa note et son domaine ; elle s'applique telle quelle ou pas du tout.
+    label.hidden = fix.hidden = !!item.change;
+    function ready() { return item.change ? item.change.status === "ready" : !!select.value; }
     fix.type = refuse.type = keep.type = "button";
-    keep.disabled = !select.value;
-    select.addEventListener("change", function () { keep.disabled = !select.value; });
+    keep.disabled = !ready();
+    select.addEventListener("change", function () { keep.disabled = !ready(); });
     var armed = null;
     refuse.addEventListener("click", function () {
       if (armed === null) { // premier clic : on demande de confirmer
@@ -494,7 +552,7 @@ window.RadastraInbox = (function () {
     }
 
     function busy(value) {
-      keep.disabled = value || !select.value;
+      keep.disabled = value || !ready();
       refuse.disabled = select.disabled = fix.disabled = value;
     }
 
@@ -509,6 +567,16 @@ window.RadastraInbox = (function () {
     function done(value) {
       notice = value;
       refresh();
+    }
+
+    // La note a changé sous les yeux de la personne : on lui remontre l'avant et l'après du moment.
+    function again(text) {
+      window.RadastraBridge.getInbox().then(function (fresh) {
+        var next = fresh.items.filter(function (other) { return other.file === item.file; })[0];
+        if (!next) { done({ text: text, error: true }); return; }
+        showItem(next, fresh);
+        panel().insertBefore(el("p", "notice warn", text), panel().firstChild);
+      }, function () { fail(null); });
     }
 
     // Une question sous les boutons, avec ses deux choix côte à côte.
@@ -533,21 +601,25 @@ window.RadastraInbox = (function () {
     // `confirmed` : la personne a déjà répondu « Garder quand même » à l'alerte (V12).
     function send(newDomain, confirmed) {
       var domain = select.value;
-      if (!domain) return;
+      if (!ready()) return;
       busy(true);
       message.hidden = true;
-      var correction = dirty() ? { title: editing.title.value, body: editing.body.value, version: item.version } : null;
+      var correction = dirty() ? { title: editing.title.value, body: editing.body.value, version: item.version }
+        : { version: item.version, note: item.change ? item.change.version : "" }; // ce qui a été montré, rien d'autre
       window.RadastraBridge.keepProposal(item.file, domain, newDomain, correction, confirmed).then(function (result) {
         var status = result && result.status;
-        if (status === "kept") {
+        if (status === "refused" && (result.reason === "note_changed" || (item.change && result.reason === "changed"))) {
+          again(texts["inbox_err_" + result.reason]);
+        } else if (status === "kept") {
           editing = null;
           changed += 1;
-          var title = correction ? result.path.split("/").pop().replace(/\.md$/, "") : item.title;
-          var text = texts.inbox_kept.replace("{title}", title).replace("{domain}", domain);
+          var title = correction.title ? result.path.split("/").pop().replace(/\.md$/, "") : item.title;
+          var text = result.changed ? texts.inbox_change_done.replace("{title}", title)
+            : texts.inbox_kept.replace("{title}", title).replace("{domain}", domain);
           done({ text: result.log ? text : text + " " + texts.inbox_kept_nolog });
         } else if (status === "sensitive") {
           ask(texts.inbox_sensitive_keep.replace("{list}", sensitiveList(result.found || [])),
-            texts.inbox_sensitive_fix, startEditing,
+            item.change ? texts.inbox_cancel : texts.inbox_sensitive_fix, item.change ? function () {} : startEditing,
             texts.inbox_sensitive_yes, function () { send(newDomain, true); });
         } else if (status === "new_domain") {
           // Domaine encore absent du coffre : on demande avant de le créer (V2).
@@ -591,6 +663,8 @@ window.RadastraInbox = (function () {
       var settings = document.getElementById("settings");
       if (!settings.hidden) document.getElementById("settings-toggle").click();
       if (window.RadastraReads) window.RadastraReads.close();
+      if (window.RadastraSearch) window.RadastraSearch.close();
+      if (window.RadastraConnect) window.RadastraConnect.close();
       if (window.RadastraReader) window.RadastraReader.close();
     }
     panel().hidden = !value;

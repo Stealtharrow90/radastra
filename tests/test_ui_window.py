@@ -223,3 +223,53 @@ def test_fenetre_changer_de_coffre(vault: Config, tmp_path: Path, monkeypatch) -
     assert any(fresh.rglob("*.md")), "le coffre de départ n'a pas été copié"
     config_text = (tmp_path / "config" / "config.toml").read_text(encoding="utf-8")
     assert "nouveau coffre" in config_text
+
+
+def test_fenetre_recherche_et_branchement(tmp_path, monkeypatch):
+    """E62, B1, B4 : chercher une note, puis brancher Claude de bureau (dossiers inventés)."""
+    import json
+
+    from radastra import connect
+
+    vault = tmp_path / "coffre"
+    (vault / "cuisine").mkdir(parents=True)
+    (vault / "cuisine" / "Pain.md").write_text("---\ntitle: Pain\n---\nLe levain est prêt.\n", encoding="utf-8")
+    settings = tmp_path / "Claude" / connect.FILE_NAME
+    settings.parent.mkdir()
+    settings.write_text('{"preferences": {"a": 1}}', encoding="utf-8")
+    monkeypatch.setattr(connect, "config_candidates", lambda: [settings])
+    monkeypatch.setattr(connect, "server_command", lambda: sys.executable)
+
+    def steps(window: Window) -> None:
+        window.click("#connect-toggle", "le bouton « Brancher à Claude »")
+        window.click("#connect button.keep", "« Brancher Claude de bureau »")
+        window.wait("document.getElementById('connect-toggle').hidden", "le bouton de la barre disparaît (B8)")
+        window.click("#search-toggle", "le bouton « Rechercher »")
+        window.js("(function () { var f = document.querySelector('#search input'); f.value = 'LEVAIN pret';"
+                  " f.dispatchEvent(new Event('input')); })()")
+        window.click("#search button.proposal", "la note trouvée")
+        window.wait("document.getElementById('note').innerText.indexOf('levain') >= 0", "la note s'ouvre")
+
+    open_window(Config(vault_path=vault.resolve()), steps, monkeypatch, home=tmp_path / "radastra")
+    data = json.loads(settings.read_text(encoding="utf-8"))
+    assert data["preferences"] == {"a": 1}
+    assert data["mcpServers"]["radastra"]["command"] == sys.executable
+
+
+def test_fenetre_appliquer_une_modification(vault: Config, monkeypatch) -> None:
+    """Z5, Z7 : l'avant et l'après, puis « Appliquer » écrit la note."""
+    from radastra.changes import propose_change
+
+    propose_change(vault, "cuisine/Pain au levain.md", "Plus précis", "Texte de Pain au levain.", "Cuire 45 minutes.")
+
+    def steps(window: Window) -> None:
+        window.click("#inbox-toggle", "le bouton de la boîte à valider")
+        window.click("#inbox button.proposal", "la proposition dans la liste")
+        window.wait("document.querySelector('#inbox .diff .old .text').innerText === 'Texte de Pain au levain.'", "l'avant")
+        window.wait("document.querySelector('#inbox .diff .new .text').innerText === 'Cuire 45 minutes.'", "l'après")
+        window.click("#inbox button.keep", "le bouton Appliquer")
+        window.wait("document.querySelector('#inbox .notice').innerText.indexOf('est modifiée') >= 0", "le compte rendu")
+
+    open_window(vault, steps, monkeypatch)
+    text = (vault.vault_path / "cuisine" / "Pain au levain.md").read_text(encoding="utf-8")
+    assert text.endswith("---\nCuire 45 minutes.\n")

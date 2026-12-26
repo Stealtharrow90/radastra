@@ -66,7 +66,7 @@ body.opening-menus > :not(#galaxy):not(#opening) { transition: opacity 0.9s; }
   background: rgba(255, 255, 255, 0.08); color: var(--muted); }
 
 .toolbar { position: absolute; top: 16px; right: 16px; display: flex; align-items: center; gap: 10px; }
-.settings { top: 60px; right: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.settings { top: 60px; right: 16px; max-height: calc(100vh - 100px); overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .settings[hidden] { display: none; } /* sinon « display: flex » l'emporterait sur hidden */
 .settings .row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .settings input[type=range] { width: 120px; margin-left: auto; accent-color: #8fa2ff; }
@@ -168,6 +168,27 @@ body.opening-menus > :not(#galaxy):not(#opening) { transition: opacity 0.9s; }
 .inbox .edit-tools button { flex: none; background: var(--panel); color: var(--text); border: 1px solid var(--line);
   border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
 .inbox .edit-tools button:hover, .inbox .edit-tools button:focus-visible { border-color: rgba(150, 170, 255, 0.55); outline: none; }
+
+/* Modification proposée (section 32). */
+.inbox .diff { margin: 0 0 10px; padding: 6px 0; max-height: 45vh; overflow: auto; background: rgba(0, 0, 0, 0.35); border-radius: 6px;
+  font: 12px/1.5 Consolas, "Cascadia Mono", monospace; }
+.inbox .diff .line { display: flex; gap: 8px; padding: 0 8px; }
+.inbox .diff .sign { flex: none; width: 1ch; color: var(--muted); }
+.inbox .diff .text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.inbox .diff .same .text { color: var(--muted); }
+.inbox .diff .old { background: rgba(230, 110, 70, 0.18); }
+.inbox .diff .old .text { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.35); }
+.inbox .diff .new { background: rgba(80, 150, 255, 0.22); }
+.inbox .actions label[hidden], .inbox .actions button[hidden] { display: none; }
+
+/* Recherche (E62) et branchement à Claude (section 30). */
+.inbox input.search-field { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 8px 10px; background: rgba(0, 0, 0, 0.35);
+  color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 14px; }
+.inbox input.search-field:focus { outline: none; border-color: rgba(150, 170, 255, 0.55); }
+.inbox .search-results .summary { overflow-wrap: anywhere; }
+.toolbar button.main { background: rgba(110, 130, 255, 0.25); border-color: rgba(150, 170, 255, 0.7); }
+.inbox textarea.copy-line { min-height: 0; resize: none; overflow-wrap: anywhere; }
+#connect p { margin: 0 0 8px; overflow-wrap: anywhere; }
 
 /* Lecture d'une note (E41) : à droite, comme les autres panneaux ; texte brut mis en forme a minima. */
 .reader .note-head { display: flex; align-items: center; gap: 8px; }

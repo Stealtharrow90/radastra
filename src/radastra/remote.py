@@ -147,7 +147,7 @@ def build_http_app(
     """
     # Mode distant : seuls les domaines de [remote] sont servis (V2, V3).
     config = replace(config, visible_domains=config.remote_domains)
-    app = build_server(config, proposals=True).streamable_http_app(
+    app = build_server(config, remote=True).streamable_http_app(
         transport_security=allowed_hosts(config), host=config.host
     )
     return AccessGuard(app, verifier, limiter or RateLimiter(config.rate_limit))

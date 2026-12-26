@@ -11,6 +11,7 @@ depuis son ouverture dans la fenêtre.
 """
 
 import hashlib
+import json
 import os
 import re
 import threading
@@ -29,18 +30,27 @@ MAX_BODY = 200_000  # caractères ; au-delà, le début seulement, signalé à l
 
 # En-tête YAML complet, avec les lignes vides qui le suivent : recopié tel quel.
 HEADER = re.compile(r"---\n(?:.*?\n)?---[ \t]*\n\n*", re.DOTALL)
+SUMMARY = re.compile(r"^summary:[^\n]*$", re.MULTILINE)
 UPDATED = re.compile(r"^updated:[^\n]*$", re.MULTILINE)
 
 _SAVE_LOCK = threading.Lock()  # deux enregistrements ne se croisent jamais
 
 
-def _galaxy_file(config: Config, path: object) -> Path | None:
-    """Fichier d'une note de la galaxie, ou None pour tout le reste."""
+def galaxy_paths(config: Config) -> set[str]:
+    """Chemins des notes de la galaxie. Relit le coffre : à appeler une seule fois par écran."""
+    notes, _ = get_index(replace(config, visible_domains=None)).graph()  # E1 : mode local, comme la galaxie
+    return {note["path"] for note in notes}
+
+
+def galaxy_file(config: Config, path: object, known: set[str] | None = None) -> Path | None:
+    """Fichier d'une note de la galaxie, ou None pour tout le reste.
+
+    `known` : chemins déjà lus par galaxy_paths.
+    """
     if not isinstance(path, str) or not 0 < len(path) <= MAX_PATH:
         return None
-    config = replace(config, visible_domains=None)  # E1 : mode local, comme la galaxie
-    notes, _ = get_index(config).graph()
-    if path not in {note["path"] for note in notes}:
+    config = replace(config, visible_domains=None)
+    if path not in (galaxy_paths(config) if known is None else known):
         return None
     try:
         return vault.note_file(config, path)  # passe encore par is_allowed
@@ -48,12 +58,12 @@ def _galaxy_file(config: Config, path: object) -> Path | None:
         return None
 
 
-def _version(data: bytes) -> str:
+def version_of(data: bytes) -> str:
     """Empreinte du fichier tel qu'il est sur le disque (E43)."""
     return hashlib.sha256(data).hexdigest()
 
 
-def _split(text: str) -> tuple[str, str] | None:
+def split_note(text: str) -> tuple[str, str] | None:
     """(en-tête recopié tel quel, texte) ; None si l'en-tête est illisible."""
     if not text.startswith("---"):
         return "", text  # note sans en-tête
@@ -67,7 +77,31 @@ def _split(text: str) -> tuple[str, str] | None:
     return found.group(0), text[found.end():]
 
 
-def _decode(data: bytes) -> str:
+def _properties(header: str) -> dict:
+    metadata = frontmatter.loads(header).metadata
+    return {key: value for key, value in metadata.items() if key != "summary"}
+
+
+def replace_summary(header: str, summary: str) -> str | None:
+    """En-tête avec ce résumé ; None si on ne peut pas le remplacer sans risque (Z3).
+
+    Un résumé YAML peut tenir sur plusieurs lignes de bien des façons : le résultat
+    est donc relu, et refusé si autre chose que le résumé a changé.
+    """
+    if len(SUMMARY.findall(header)) != 1:
+        return None
+    # Une chaîne JSON est aussi une chaîne YAML entre guillemets.
+    line = "summary: " + json.dumps(summary, ensure_ascii=False)
+    new = SUMMARY.sub(lambda _: line, header)
+    try:
+        if frontmatter.loads(new).metadata.get("summary") != summary or _properties(new) != _properties(header):
+            return None
+    except Exception:  # suite de l'ancien résumé restée seule : en-tête cassé
+        return None
+    return new
+
+
+def decode_note(data: bytes) -> str:
     """Comme vault._read : BOM retiré, fins de ligne ramenées à « \\n »."""
     return data.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
 
@@ -81,15 +115,15 @@ def note_text(config: Config, path: object) -> dict:
     `editable` est faux pour une note trop longue ou à l'en-tête illisible.
     """
     missing = {"found": False}
-    file = _galaxy_file(config, path)
+    file = galaxy_file(config, path)
     if file is None:
         return missing
     try:
         data = file.read_bytes()
-        text = _decode(data)
+        text = decode_note(data)
     except (OSError, UnicodeDecodeError):
         return missing
-    parts = _split(text)
+    parts = split_note(text)
     try:
         body = frontmatter.loads(text).content
     except Exception:  # en-tête cassé : la note entière, telle quelle
@@ -97,13 +131,15 @@ def note_text(config: Config, path: object) -> dict:
     truncated = len(body) > MAX_BODY
     return {
         "found": True, "path": path, "body": body[:MAX_BODY], "truncated": truncated,
-        "version": _version(data), "editable": parts is not None and not truncated and not file.is_symlink(),
+        "version": version_of(data), "editable": parts is not None and not truncated and not file.is_symlink(),
     }
 
 
-def save_note(config: Config, path: object, body: object, version: object, today: date | None = None) -> dict:
+def save_note(config: Config, path: object, body: object, version: object, today: date | None = None,
+              summary: str | None = None) -> dict:
     """Remplace le texte d'une note de la galaxie (E43).
 
+    `summary` : nouveau résumé, seulement pour une modification proposée (Z7).
     Renvoie {"saved": True, "version", "updated"} ou {"saved": False, "reason"},
     avec `reason` parmi `missing` (pas une note de la galaxie), `refused`
     (texte ou note non modifiable), `changed` (fichier modifié depuis
@@ -111,7 +147,7 @@ def save_note(config: Config, path: object, body: object, version: object, today
     """
     if not isinstance(body, str) or len(body) > MAX_BODY or not isinstance(version, str):
         return {"saved": False, "reason": "refused"}
-    file = _galaxy_file(config, path)
+    file = galaxy_file(config, path)
     if file is None:
         return {"saved": False, "reason": "missing"}
     if file.is_symlink():
@@ -120,12 +156,12 @@ def save_note(config: Config, path: object, body: object, version: object, today
     with _SAVE_LOCK:
         try:
             data = file.read_bytes()
-            text = _decode(data)
+            text = decode_note(data)
         except (OSError, UnicodeDecodeError):
             return {"saved": False, "reason": "missing"}
-        if _version(data) != version:
+        if version_of(data) != version:
             return {"saved": False, "reason": "changed"}
-        parts = _split(text)
+        parts = split_note(text)
         if parts is None:
             return {"saved": False, "reason": "refused"}
         header, _ = parts
@@ -133,6 +169,10 @@ def save_note(config: Config, path: object, body: object, version: object, today
         if len(UPDATED.findall(header)) == 1:  # une seule date : on la change ; sinon on n'y touche pas
             header = UPDATED.sub(f"updated: {day}", header)
             updated = day
+        if summary is not None:
+            header = replace_summary(header, summary)
+            if header is None:
+                return {"saved": False, "reason": "refused"}
         clean = body.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
         new = (header + clean + "\n").encode("utf-8") if clean else header.encode("utf-8")
         temporary = file.with_name(f".{file.name}.radastra-tmp")
@@ -142,4 +182,4 @@ def save_note(config: Config, path: object, body: object, version: object, today
         except OSError:
             temporary.unlink(missing_ok=True)
             return {"saved": False, "reason": "failed"}
-    return {"saved": True, "version": _version(new), "updated": updated}
+    return {"saved": True, "version": version_of(new), "updated": updated}

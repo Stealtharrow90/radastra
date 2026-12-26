@@ -577,6 +577,155 @@ def test_navigateur_proposition_a_valider(galaxy: Galaxy) -> None:
     galaxy.check()
 
 
+FAKE_INBOX = """() => {
+  window.sent = [];
+  window.item = {file: "a.md", title: "Notes", domain: "cuisine", summary: "Raison", proposed_at: "", tags: [], body: "",
+    too_big: false, version: "v1", sensitive: [], change: {path: "cuisine/b/Notes.md", status: "ready", version: "n1",
+      old_summary: "", new_summary: "", rows: [{kind: "old", text: "Dose : 5 mg"}, {kind: "new", text: "Dose : 50 mg"}]}};
+  window.RadastraBridge.getInbox = () => Promise.resolve({items: window.item ? [window.item] : [], more: 0, domains: ["cuisine"]});
+  window.RadastraBridge.keepProposal = (...args) => { window.sent.push(args); return Promise.resolve(window.answer); };
+}"""
+
+
+def test_navigateur_modification_proposee(galaxy: Galaxy) -> None:
+    """Z5, Z7 : chemin complet, empreintes renvoyées, et avant/après remontré si la note a changé."""
+    page, inbox = galaxy.page, galaxy.page.locator("#inbox")
+    texts = page.evaluate("() => window.RADASTRA_DEMO.texts")
+    page.evaluate(FAKE_INBOX)
+    page.locator("#inbox-toggle").click()
+    inbox.locator("button.proposal").click()
+    expect(inbox.locator(".change .path")).to_have_text("cuisine/b/Notes.md")
+    expect(inbox.locator(".diff .new .text")).to_have_text("Dose : 50 mg")
+    expect(inbox.locator("select")).to_be_hidden()
+    page.evaluate("""() => { window.answer = {status: "refused", reason: "note_changed"};
+      window.item = JSON.parse(JSON.stringify(window.item));
+      window.item.change.version = "n2"; window.item.change.rows[1].text = "Jamais 50 mg"; }""")
+    inbox.locator("button.keep").click()
+    expect(inbox).to_contain_text(texts["inbox_err_note_changed"])
+    expect(inbox.locator(".diff .new .text")).to_have_text("Jamais 50 mg")
+    page.evaluate("""() => { window.item = null;
+      window.answer = {status: "kept", path: "cuisine/b/Notes.md", log: true, changed: true}; }""")
+    inbox.locator("button.keep").click()
+    expect(inbox.locator("button.reload")).to_be_visible()
+    assert page.evaluate("() => window.sent.map((a) => a[3])") == [
+        {"version": "v1", "note": "n1"}, {"version": "v1", "note": "n2"}]
+    galaxy.check()
+
+
+def test_navigateur_caracteres_caches(galaxy: Galaxy) -> None:
+    """V13 : les caractères invisibles se voient ; accents et émojis restent intacts, sans alerte."""
+    page, inbox = galaxy.page, galaxy.page.locator("#inbox")
+    texts = page.evaluate("() => window.RADASTRA_DEMO.texts")
+    family, heart = "\U0001F468\U0001F3FD\u200D\U0001F469\u200D\U0001F467", "\u2764\uFE0F\u200D\U0001F525"
+    page.evaluate(FAKE_INBOX)
+    cases = [
+        (f"été\u00a0: œuf {family} {heart}\tfin", f"été\u00a0: œuf {family} {heart}\tfin", False),
+        ("a\u202eb\u200bc\U000E0041d", "a[U+202E]b[U+200B]c[U+E0041]d", True),
+        ("a\u200db\U000E0100", "a[U+200D]b[U+E0100]", True),
+    ]
+    for given, shown, warned in cases:
+        page.evaluate("(text) => { delete window.item.change; window.item.body = text; }", given)
+        page.locator("#inbox-toggle").click()
+        inbox.locator("button.proposal").click()
+        assert inbox.locator("pre.body").evaluate("(node) => node.textContent") == shown
+        expect(inbox.get_by_text(texts["inbox_hidden"])).to_have_count(1 if warned else 0)
+        page.keyboard.press("Escape")
+        expect(inbox).to_be_hidden()
+    galaxy.check()
+
+
+def test_navigateur_clic_dans_le_vide_ferme_le_menu(galaxy: Galaxy) -> None:
+    """E63 : le clic dans le vide ferme chaque menu ; glisser ne ferme rien ; un texte en cours est gardé."""
+    page, inbox = galaxy.page, galaxy.page.locator("#inbox")
+    for name in ("settings", "inbox", "reads", "search"):
+        page.locator(f"#{name}-toggle").click()
+        expect(page.locator(f"#{name}")).to_be_visible()
+        galaxy.click_void()
+        expect(page.locator(f"#{name}")).to_be_hidden()
+        expect(page.locator(f"#{name}-toggle")).to_have_attribute("aria-expanded", "false")
+    page.locator("#settings-toggle").click()
+    page.mouse.move(300, 300)
+    page.mouse.down()
+    page.mouse.move(420, 340, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(200)
+    expect(page.locator("#settings")).to_be_visible()
+    page.keyboard.press("Escape")
+    # Texte collé pas encore envoyé, puis correction commencée : rien n'est perdu.
+    page.evaluate(FAKE_INBOX)
+    page.evaluate("() => { delete window.item.change; window.item.body = 'Texte'; }")
+    page.locator("#inbox-toggle").click()
+    inbox.locator("button.paste-open").first.click()
+    area = inbox.locator("textarea.paste-text")
+    area.fill("Une longue réponse")
+    galaxy.click_void()
+    expect(area).to_have_value("Une longue réponse")
+    area.fill("")
+    galaxy.click_void()
+    expect(inbox).to_be_hidden()
+    page.locator("#inbox-toggle").click()
+    inbox.locator("button.proposal").click()
+    inbox.locator("button.fix").click()
+    inbox.locator("textarea.edit-body").fill("Texte corrigé")
+    galaxy.click_void()
+    expect(inbox.locator(".inbox-confirm")).to_be_visible()
+    expect(inbox.locator("textarea.edit-body")).to_have_value("Texte corrigé")
+    galaxy.check()
+
+
+def test_navigateur_recherche_entree_rapide(galaxy: Galaxy) -> None:
+    """E62 : Entrée tapée vite ouvre la note des mots actuels ; une note trop récente est annoncée."""
+    page = galaxy.page
+    texts = page.evaluate("() => window.RADASTRA_DEMO.texts")
+    page.evaluate("""() => { const real = window.RadastraBridge.searchNotes;
+      window.RadastraBridge.searchNotes = (q) => q === "neuve"
+        ? Promise.resolve({items: [{path: "cuisine/Pas encore.md", title: "Pas encore", line: ""}]})
+        : new Promise((done) => setTimeout(done, 400)).then(() => real(q)); }""")
+    page.keyboard.press("Control+f")
+    search, field = page.locator("#search"), page.locator("#search input")
+    field.fill("neuve")
+    expect(search).to_contain_text(texts["search_newer"])
+    expect(search.locator("button.reload")).to_be_visible()
+    field.fill("guitare")
+    first = search.locator("button.proposal").first
+    expect(first).to_be_visible()
+    field.fill("levain")
+    field.press("Enter")
+    expect(search).to_be_hidden()
+    expect(page.locator("#note")).to_contain_text("evain")
+    galaxy.check()
+
+
+def test_navigateur_recherche(galaxy: Galaxy) -> None:
+    """E62 : Ctrl+F, des mots sans accents, un clic : la note s'ouvre et son étoile est choisie."""
+    page = galaxy.page
+    page.keyboard.press("Control+f")
+    search, field = page.locator("#search"), page.locator("#search input")
+    expect(search).to_be_visible()
+    expect(field).to_be_focused()
+    field.fill("levain")
+    first = search.locator("button.proposal").first
+    expect(first).to_contain_text("evain")
+    title = first.locator(".title").inner_text()
+    first.click()
+    expect(search).to_be_hidden()
+    expect(page.locator("#note")).to_contain_text(title)
+    assert galaxy.state()["focused"]
+    page.locator("#search-toggle").click()
+    expect(page.locator("#note")).to_be_hidden()
+    expect(field).to_have_value("levain")
+    field.fill("motquinexistepas")
+    expect(search.locator("p.empty")).to_be_visible()
+    page.locator("#inbox-toggle").click()  # E47 : un seul panneau
+    expect(search).to_be_hidden()
+    page.locator("#search-toggle").click()
+    expect(page.locator("#inbox")).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(search).to_be_hidden()
+    expect(page.locator("#connect-toggle")).to_be_hidden()  # B1 : absent de la démo
+    galaxy.check()
+
+
 def test_navigateur_lu_par_claude_mene_a_l_etoile(galaxy: Galaxy) -> None:
     """Un clic sur une note de « Lu par Claude » vole vers son étoile et ouvre la note."""
     galaxy.calm()

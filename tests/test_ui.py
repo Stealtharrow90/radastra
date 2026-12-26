@@ -153,11 +153,11 @@ def test_textes_utilises_par_la_page() -> None:
 
 
 def test_pont_cinq_fonctions(root: Path) -> None:
-    """E2 : pywebview expose toutes les méthodes publiques ; il y en a quatorze (E43, K10, K12, J1, V1, C1)."""
+    """E2 : pywebview expose toutes les méthodes publiques ; il y en a dix-huit (E43, E62, K10, K12, J1, V1, C1, B1)."""
     public = [name for name, _ in inspect.getmembers(app.Bridge, callable) if not name.startswith("_")]
-    assert public == ["choose_vault", "confirm_vault", "get_graph", "get_inbox", "get_note", "get_reads",
+    assert public == ["choose_vault", "confirm_vault", "connect_claude", "get_connection", "get_graph", "get_inbox", "get_note", "get_reads",
                       "keep_proposal", "open_config_folder", "open_example", "open_real", "open_releases", "paste_proposals",
-                      "refuse_proposal", "reset_example", "save_note"]
+                      "refuse_proposal", "reset_example", "save_note", "search_notes"]
     assert list(inspect.signature(app.Bridge.paste_proposals).parameters) == ["self", "text"]  # C1
     assert list(inspect.signature(app.Bridge.keep_proposal).parameters) == [
         "self", "file", "domain", "new_domain", "correction", "confirmed"]  # V9, V12
@@ -220,7 +220,8 @@ def test_scripts_charges_sont_locaux() -> None:
     scripts = re.findall(r'<script src="([^"]+)"', index_html)
     assert scripts == [
         "opening.js", "vendor/3d-force-graph.min.js", "vendor/three.core.js", "vendor/three-bloom.js",
-        "themes.js", "bridge.js", "dates.js", "help.js", "session.js", "tour.js", "inbox.js", "reads.js", "reader.js", "galaxy.js",
+        "themes.js", "bridge.js", "dates.js", "help.js", "session.js", "tour.js", "inbox.js", "reads.js", "reader.js",
+        "search.js", "connect.js", "galaxy.js",
     ]
     for script in scripts:
         assert (WEB / script).is_file()
@@ -877,7 +878,7 @@ def test_aller_a_un_domaine() -> None:
     assert "if (domainFocus) return domainPlace(domainFocus.id) || { x: 0, y: 0, z: 0 };" in galaxy
     assert "    focused = node;\n    domainFocus = null;" in galaxy  # une étoile remplace le domaine
     assert "    focused = null;\n    domainFocus = null;\n    markLegend();" in galaxy  # retour
-    assert ".onBackgroundClick(function () { if (focused || domainFocus) unfocus(); })" in galaxy
+    assert ".onBackgroundClick(function () { if (!closeMenu() && (focused || domainFocus)) unfocus(); })" in galaxy
     assert 'b.setAttribute("aria-pressed", String(!!domainFocus && b.__domain === domainFocus.id));' in galaxy
     assert "    legend.hidden = false;\n    markLegend();" in galaxy
     css = (WEB / "style.css").read_text(encoding="utf-8")
@@ -1118,7 +1119,7 @@ def test_a_valider_page() -> None:
     """E36 : bouton, panneau, texte toujours posé en texte ; l'affichage n'écrit rien."""
     inbox_js = (WEB / "inbox.js").read_text(encoding="utf-8")
     assert "if (text !== undefined) node.textContent = text;" in inbox_js
-    assert 'el("pre", "body", item.too_big ? texts.inbox_too_big : item.body)' in inbox_js
+    assert 'el("pre", "body", item.too_big ? texts.inbox_too_big : reveal(item.body))' in inbox_js
     assert 'toggle().textContent = texts.inbox + " (" + count + ")";' in inbox_js
     assert "setCount(data.items.length + (data.more || 0));" in inbox_js
     assert "    if (value) refresh();" in inbox_js  # relu à chaque ouverture

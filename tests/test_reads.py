@@ -78,7 +78,7 @@ async def test_note_introuvable_rien_de_note(config) -> None:
 @pytest.mark.anyio
 async def test_mode_http(config) -> None:
     """E37 : les lectures depuis claude.ai sont notées « http »."""
-    async with Client(build_server(config, proposals=True)) as client:
+    async with Client(build_server(config, remote=True)) as client:
         await client.call_tool("memory_read", {"path": "jardin/Néons.md"})
     assert [line["mode"] for line in stored(config)] == ["http"]
 

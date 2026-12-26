@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Stealtharrow90/radastra",
+  "title": "Radastra",
+  "description": "See what Claude remembers and decide what it keeps: your Markdown notes, on your computer.",
+  "repository": {
+    "url": "https://github.com/Stealtharrow90/radastra",
+    "source": "github"
+  },
+  "version": "0.1.6",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "radastra",
+      "version": "0.1.6",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

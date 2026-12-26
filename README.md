@@ -4,60 +4,62 @@
 
 *English · [Français](https://github.com/Stealtharrow90/radastra/blob/HEAD/README.fr.md)*
 
-A memory for Claude, made of your own notes. You write notes in Markdown, grouped by domain (or Claude suggests them); Claude reads them when it needs to, instead of forgetting everything between conversations. The notes stay ordinary files on your computer, readable with or without [Obsidian](https://obsidian.md).
+**See what Claude remembers. Decide what it keeps.**
 
-The name comes from the Latin *radix* (root) and *astra* (stars): from the root to the stars.
+Radastra gives Claude a memory made of your own Markdown notes, on your computer. A window shows that memory as a galaxy: which notes Claude has just read, and which ones it would like to add. Nothing it suggests goes in without your click.
 
-> Version 0.1: usable, used daily on Windows with Claude Desktop and Claude Code. On every change, the full test suite runs on Windows, macOS and Linux, including opening the real window and clicking "Keep", "Refuse" and "Change vault" in it; daily use on macOS and Linux is not tested yet.
+![Radastra: the notes Claude has read light up, a suggested note is opened, then kept](https://raw.githubusercontent.com/Stealtharrow90/radastra/HEAD/docs/images/demo-en.webp)
 
-## What Radastra does
+[![PyPI](https://img.shields.io/pypi/v/radastra)](https://pypi.org/project/radastra/)
+[![Tests](https://github.com/Stealtharrow90/radastra/actions/workflows/tests.yml/badge.svg)](https://github.com/Stealtharrow90/radastra/actions/workflows/tests.yml)
+[![AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](https://github.com/Stealtharrow90/radastra/blob/HEAD/LICENSE)
 
-- **Claude reads your notes** through the MCP protocol: first a short "wake-up" note, then the summary of a domain, then only the notes it needs. Radastra's tools can neither change nor delete a note.
-- **Claude suggests, you decide.** A note suggested by Claude waits in "To review"; no suggestion enters your vault without your click ("Keep", "Correct" or "Refuse"). Anything that looks like a password or a key is flagged before it is kept.
-- **Claude Code writes by your rules.** Claude Code has access to the files on your computer, and so to your vault, without going through Radastra. The window prepares rules to copy into its `CLAUDE.md` file: ask you before writing, or write directly what you tell it (only if the vault is tracked by Git, so that it can be undone). This is guidance, not a lock.
-- **A window shaped like a galaxy** (`radastra --ui`): one star per note, one colour per domain, the links between notes. Click a star to read the note or edit it. "Read by Claude" shows the notes Claude has read in the last two hours.
-- **No blank page to start from**: the "Import what Claude knows about me" button prepares a message to paste into claude.ai; Claude replies with notes that you paste into "To review", then you keep the ones that are right.
-- **Nothing is sent anywhere**: no telemetry, no account. Your notes only leave your computer if you turn on remote access yourself (see below).
+## What you get
+
+- **You see what Claude read.** Notes read in the last two hours are circled in the galaxy and listed under "Read by Claude".
+- **You decide what it keeps.** A note suggested by Claude waits in "To review": "Keep", "Correct" or "Refuse". Anything that looks like a password or a key is flagged first. Claude only suggests when you ask it to remember something.
+- **Outdated notes get fixed, not piled up.** Tell Claude that something has changed: it suggests a change to the note, the window shows the text before and after, and you apply it or refuse it.
+- **It stays yours.** Plain Markdown files, readable with or without [Obsidian](https://obsidian.md). An existing Obsidian vault works as it is.
+- **Claude reads little.** A short "wake-up" note first, then the summary of a domain, then only the notes it needs.
+- **No blank page.** "Import what Claude knows about me" prepares a message for claude.ai; you paste the reply into "To review" and keep what is right.
+- **No account, no telemetry.** Radastra itself sends nothing anywhere. The notes Claude reads do go to Anthropic, like anything you write to Claude.
 
 ## Install
 
-**Windows**: download `Radastra-Setup-<version>.exe` from the [Releases page](https://github.com/Stealtharrow90/radastra/releases/latest) and run it. No administrator rights, no Python needed. It adds Radastra to the Start menu and the `radastra` command to the terminal; uninstall it from Settings → Apps (your configuration and your vault are kept). As long as the installer is not code-signed, Windows may show a "Windows protected your PC" warning: "More info" → "Run anyway".
+**Windows**: download `Radastra-Setup-<version>.exe` from the [Releases page](https://github.com/Stealtharrow90/radastra/releases/latest) and run it. No administrator rights, no Python needed. The installer is not code-signed yet, so Windows may show "Windows protected your PC": "More info" → "Run anyway".
 
-**Other systems, or without the installer**: you need [uv](https://docs.astral.sh/uv/getting-started/installation/), the tool that installs Radastra and the Python it needs. In a terminal:
+**macOS, Linux, or Windows without the installer**: install [uv](https://docs.astral.sh/uv/getting-started/installation/), then in a terminal:
 
-```powershell
+```bash
 uv tool install radastra
 ```
 
-On Linux, the window also needs Qt, installed along with Radastra:
+On Linux, the window also needs Qt:
 
 ```bash
 uv tool install radastra --with "pywebview[qt]"
 ```
 
-Then check the installation:
-
-```powershell
-radastra --diagnostic
-```
-
 ## First steps
 
-1. **Open the window**:
+1. **Open the window**: Start menu on Windows, or `radastra --ui` in a terminal. It opens on an example vault belonging to Alex, an invented person, with a short guided tour.
+2. **Choose your vault**: "Choose my vault" button in the banner. An empty folder becomes a starter vault; a folder that already holds Markdown notes is used as it is.
+3. **Connect to Claude**: quit Claude Desktop, then click "Connect to Claude" in the window. Radastra adds itself to Claude Desktop's settings, after making a copy of them. The same panel gives the command for Claude Code and for other assistants.
+4. **Open Claude and ask**: "What is in my Radastra memory?"
 
-   ```powershell
-   radastra --ui
-   ```
+If something does not work, `radastra --diagnostic` says what is wrong.
 
-   On first launch it shows an example vault belonging to Alex, an invented person, and a six-step guided tour explains what you see.
+## Is it for you?
 
-2. **Choose your vault**: "Choose my vault" button in the banner. An empty folder becomes a starter vault, ready to fill; a folder that already holds Markdown notes (an Obsidian vault, for example) is used as it is. Radastra writes the configuration file itself.
+**Yes, if** you use Claude Desktop or Claude Code, you want to know what it remembers about you, and you like keeping your notes in files you can open yourself.
 
-3. **Connect Radastra to Claude** (see below), then restart the Claude app.
+**Probably not, if** you want a memory that fills itself without asking you, search by meaning rather than by words, or a memory shared by a team. Other tools do that better.
 
-4. **Fill your vault**: write your notes, or use "To review" → "Import what Claude knows about me".
+**How far along is it?** Version 0.1, by one person, used every day on Windows with Claude Desktop and Claude Code. The full test suite runs on Windows, macOS and Linux on every change, including clicks in the real window; daily use on macOS and Linux has not been tested yet. If you try it there, [tell me how it went](https://github.com/Stealtharrow90/radastra/issues).
 
-## Connect Radastra to Claude
+## Connect by hand
+
+The "Connect to Claude" button does this for you. By hand:
 
 **Claude Code**: in a terminal,
 
@@ -65,9 +67,9 @@ radastra --diagnostic
 claude mcp add --scope user radastra -- radastra
 ```
 
-To have Claude Code keep your notes up to date as well, open the window: "To review" → "Writing rules for Claude Code".
+To have Claude Code keep your notes up to date as well, open the window: "To review" → "Writing rules for Claude Code". Claude Code can reach the files on your computer, and so your vault, without going through Radastra: these rules are guidance, not a lock.
 
-**Claude Desktop**: Settings → Developer → "Edit Config", which opens the `claude_desktop_config.json` file. Add:
+**Claude Desktop**: Settings → Developer → "Edit Config", then add:
 
 ```json
 {
@@ -79,7 +81,7 @@ To have Claude Code keep your notes up to date as well, open the window: "To rev
 }
 ```
 
-With the Windows installer, use the full path: `"C:\\Users\\<you>\\AppData\\Local\\Programs\\Radastra\\radastra.exe"`. With uv, if Claude cannot find the command, replace `"radastra"` with its full path, given by `uv tool dir --bin` (on Windows: `C:\\Users\\<you>\\.local\\bin\\radastra.exe`, with doubled backslashes). Restart Claude Desktop: Radastra appears in the list of connectors.
+If Claude cannot find the command, use the full path shown in the window's "Connect to Claude" panel, with doubled backslashes on Windows. On Windows, "Edit Config" sometimes opens a file that Claude does not read; the button in the window picks the right one. Quit Claude completely, then open it again.
 
 **claude.ai (web, phone)**: possible with `radastra --http`, behind a Cloudflare tunnel protected by Cloudflare Access. Only the domains you choose are visible, and Claude can only drop suggestions into "To review". This setup needs a domain name and a Cloudflare account; step-by-step guide: [`docs/remote-access.md`](https://github.com/Stealtharrow90/radastra/blob/HEAD/docs/remote-access.md).
 
@@ -89,10 +91,10 @@ Tried in December 2026 with the ChatGPT app for Windows, on the free plan, in "W
 
 1. First choose your vault in the Radastra window (see "First steps").
 2. In ChatGPT, open the settings, then the Plugins page, and add an MCP server from its "Add" menu (tried with the app in French; the English labels may differ slightly).
-3. Name: `radastra`. Type: "STDIO". Command to launch, with the Windows installer: `C:\Users\<you>\AppData\Local\Programs\Radastra\radastra.exe` (single backslashes, no quotes). Leave the rest empty, then save.
+3. Name: `radastra`. Type: "STDIO". Command to launch: the one the "Connect to Claude" panel gives under "Another assistant", for example `C:\Users\<you>\AppData\Local\Programs\Radastra\radastra.exe` (single backslashes, no quotes). Leave the rest empty, then save.
 4. Start a new conversation in "Work" mode and ask, for example: "According to my Radastra memory, …".
 
-The notes ChatGPT reads are sent to OpenAI, just as the ones Claude reads are sent to Anthropic. Radastra's tools stay read-only, but in "Work" mode ChatGPT can change files itself if you tell it where your vault folder is. Radastra asks it to follow your rules or, without rules, to wait for your approval: this is guidance, not a lock.
+The notes ChatGPT reads are sent to OpenAI, just as the ones Claude reads are sent to Anthropic. Radastra's tools cannot change your notes (since version 0.1.6 they can drop a suggestion into "To review"; not tried with ChatGPT yet), but in "Work" mode ChatGPT can change files itself if you tell it where your vault folder is. Radastra asks it to follow your rules or, without rules, to leave the files alone: this is guidance, not a lock.
 
 ## Commands
 
@@ -124,9 +126,13 @@ Code conventions: [`CLAUDE.md`](https://github.com/Stealtharrow90/radastra/blob/
 
 Radastra is written with the help of Claude Code (Anthropic).
 
+## Support
+
+Radastra is free and will stay free. If it is useful to you, you can support its development on [GitHub Sponsors](https://github.com/sponsors/Stealtharrow90).
+
 ## Code signing policy
 
-*Status: application to SignPath Foundation in progress. Until it is accepted, the Windows installer and programs are not signed.*
+*Status: application to SignPath Foundation planned, not sent yet. Until it is accepted, the Windows installer and programs are not signed.*
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
@@ -136,10 +142,6 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 Only the programs built from this repository are signed: `radastra.exe`, `radastra-ui.exe` and the installer. GitHub Actions builds them from the source code ([`windows.yml`](https://github.com/Stealtharrow90/radastra/blob/HEAD/.github/workflows/windows.yml)), and each release is approved by hand before it is signed. Files from other projects included in the installer (Python, its libraries, Windows runtime files) keep their own signature, or have none.
 
 Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. In Radastra, that only happens if you set up remote access (Cloudflare) or run `radastra --diagnostic --online`.
-
-## Support
-
-Radastra is free and will stay free. If it is useful to you, you can support its development on [GitHub Sponsors](https://github.com/sponsors/Stealtharrow90).
 
 ## Licence
 

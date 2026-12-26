@@ -204,8 +204,8 @@ async def test_parcours_complet(url: str, tmp_path: Path) -> None:
         )
         after = await client.call_tool("memory_search", {"query": "proposé"})
     names = sorted(t.name for t in tools)
-    assert names == ["memory_list", "memory_neighbors", "memory_read", "memory_search", "memory_write"]
-    assert all(t.annotations.read_only_hint for t in tools if t.name != "memory_write")
+    assert names == ["memory_list", "memory_neighbors", "memory_read", "memory_search", "memory_update", "memory_write"]
+    assert all(t.annotations.read_only_hint for t in tools if t.name not in ("memory_update", "memory_write"))
     written = list((tmp_path / "_a_valider").glob("* Pain de seigle.md"))
     assert len(written) == 1 and written[0].name in proposal.content[0].text
     assert "Pain de seigle" not in after.content[0].text

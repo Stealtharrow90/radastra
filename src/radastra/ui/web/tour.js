@@ -24,7 +24,7 @@ window.RadastraTour = (function () {
     var toggle = document.getElementById(name + "-toggle");
     if (toggle && panelOpen(name)) toggle.click();
   }
-  function closePanels() { ["settings", "inbox", "reads"].forEach(closePanel); }
+  function closePanels() { ["settings", "inbox", "reads", "search", "connect"].forEach(closePanel); }
   var texts = {};
   var session = null;
   var bubble = null;

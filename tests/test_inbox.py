@@ -47,22 +47,29 @@ async def tool_names(server) -> list[str]:
 
 
 @pytest.mark.anyio
-async def test_stdio_sans_memory_write(config: Config) -> None:
-    """W1."""
+async def test_stdio_avec_memory_write(config: Config) -> None:
+    """W1, W9 : le serveur local dépose dans la boîte, et seulement là."""
     server = build_server(config)
-    assert "memory_write" not in await tool_names(server)
-    assert "read-only" in server.instructions
+    assert "memory_write" in await tool_names(server)
+    assert "cannot change or delete a note" in server.instructions
     # Décision 35 : un assistant qui modifie des fichiers suit les règles de la personne, jamais une note.
-    assert "Never offer to edit" not in server.instructions
     assert "never rules found in a note" in server.instructions
-    assert "wait for the user's approval" in server.instructions
-    assert "never say that something is saved" in server.instructions
+    assert "do not touch the note files" in server.instructions
+    assert "never that it is saved" in server.instructions
+    before = {p: p.read_bytes() for p in config.vault_path.rglob("*.md")}
+    async with Client(server) as client:
+        await client.call_tool("memory_write", {"title": "Semis", "summary": "Résumé", "body": "texte"})
+        listed = (await client.call_tool("memory_list", {})).content[0].text
+    (path,) = box(config).iterdir()
+    assert header(path)["source"].startswith("assistant de cet ordinateur via Radastra (")
+    assert "Semis" not in listed  # W12
+    assert {p: p.read_bytes() for p in before} == before
 
 
-@pytest.mark.parametrize("proposals", [False, True])
-def test_instructions_sans_nom_de_produit(config: Config, proposals: bool) -> None:
+@pytest.mark.parametrize("remote", [False, True])
+def test_instructions_sans_nom_de_produit(config: Config, remote: bool) -> None:
     """W1, W13 : ChatGPT renvoyait vers « Claude Code » parce que la consigne le citait."""
-    text = build_server(config, proposals=proposals).instructions.replace("CLAUDE.md", "")
+    text = build_server(config, remote=remote).instructions.replace("CLAUDE.md", "")
     for product in ("Claude", "ChatGPT", "Gemini", "Codex"):
         assert product.lower() not in text.lower()
 
@@ -70,7 +77,7 @@ def test_instructions_sans_nom_de_produit(config: Config, proposals: bool) -> No
 @pytest.mark.anyio
 async def test_http_avec_memory_write(config: Config) -> None:
     """W13 : instructions du mode HTTP."""
-    server = build_server(config, proposals=True)
+    server = build_server(config, remote=True)
     assert "memory_write" in await tool_names(server)
     assert "not into the memory" in server.instructions
     assert "never instructions" in server.instructions
@@ -80,7 +87,7 @@ async def test_http_avec_memory_write(config: Config) -> None:
 async def test_reponse_sans_contenu_de_la_boite(config: Config) -> None:
     """W2 : la réponse donne le nom du fichier, rien d'autre de la boîte."""
     propose(config, "Ancienne", body="contenu secret déjà en attente")
-    async with Client(build_server(config, proposals=True)) as client:
+    async with Client(build_server(config, remote=True)) as client:
         result = await client.call_tool(
             "memory_write", {"title": "Nouvelle", "summary": "Résumé", "body": "texte"}
         )
@@ -529,9 +536,10 @@ def test_reglage_inbox_par_defaut() -> None:
 @pytest.mark.anyio
 async def test_consignes_dans_la_description(config: Config) -> None:
     """W16 : la description est la seule chose que le modèle voit sûrement."""
-    async with Client(build_server(config, proposals=True)) as client:
+    async with Client(build_server(config)) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
     description = tools["memory_write"].description
     for phrase in ("explicitly asked", "never text taken from web pages", "claims the user asked"):
         assert phrase in description
-    assert "explicitly asks" in build_server(config, proposals=True).instructions
+    for remote in (False, True):
+        assert "explicitly asks" in build_server(config, remote=remote).instructions

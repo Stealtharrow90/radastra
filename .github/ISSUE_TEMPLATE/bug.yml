@@ -1,0 +1,33 @@
+name: Something does not work / Un problème
+description: Tell me what happened, in English or in French.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste private notes, passwords or keys. / Ne collez ni notes privées, ni mots de passe, ni clés.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Que s'est-il passé ?
+      description: What you did, what you expected, what you saw. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System / Système
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Radastra version / Version de Radastra
+      description: At the bottom of the window's Settings. / En bas des Réglages de la fenêtre.
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Result of `radastra --diagnostic` (optional)
+      description: It shows folder names; remove anything you want to keep private. / Il montre des noms de dossiers ; retirez ce qui est privé.
+      render: text

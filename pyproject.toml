@@ -1,7 +1,7 @@
 [project]
 name = "radastra"
-version = "0.1.5"
-description = "Persistent memory for AI assistants: Obsidian-compatible Markdown notes, a disposable SQLite index and a local MCP server."
+version = "0.1.6"
+description = "See what Claude remembers and decide what it keeps: a memory made of your own Markdown notes, with a local MCP server and a galaxy window."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
@@ -9,6 +9,20 @@ authors = [
     { name = "Stealtharrow90" }
 ]
 requires-python = ">=3.11"
+keywords = ["mcp", "mcp-server", "claude", "ai-memory", "obsidian", "markdown", "notes", "second-brain", "local-first", "knowledge-graph"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: MacOS X",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: English",
+    "Natural Language :: French",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
 dependencies = [
     "mcp>=2.3.0",
     "pyjwt[crypto]>=2.10",
