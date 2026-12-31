@@ -1,0 +1,11 @@
+# Les outils externes des workflows sont figés à une version exacte (empreinte du code).
+# Dependabot propose leurs mises à jour une fois par mois, dans une seule demande.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
