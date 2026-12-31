@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radastra: see what Claude remembers, decide what it keeps</title>
+<meta name="description" content="Radastra gives Claude a memory made of your own Markdown notes, on your computer. See which notes it reads and approve what it keeps. Free and open source.">
+<link rel="canonical" href="https://stealtharrow90.github.io/radastra/">
+<link rel="alternate" hreflang="en" href="https://stealtharrow90.github.io/radastra/">
+<link rel="alternate" hreflang="fr" href="https://stealtharrow90.github.io/radastra/fr/">
+<link rel="alternate" hreflang="x-default" href="https://stealtharrow90.github.io/radastra/">
+<link rel="icon" type="image/png" href="images/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Radastra: see what Claude remembers, decide what it keeps">
+<meta property="og:description" content="Radastra gives Claude a memory made of your own Markdown notes, on your computer. See which notes it reads and approve what it keeps. Free and open source.">
+<meta property="og:url" content="https://stealtharrow90.github.io/radastra/">
+<meta property="og:image" content="https://stealtharrow90.github.io/radastra/images/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#020207">
+<link rel="stylesheet" href="style.css">
+<script src="demo.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Radastra", "url": "https://stealtharrow90.github.io/radastra/", "description": "Radastra gives Claude a memory made of your own Markdown notes, on your computer. See which notes it reads and approve what it keeps. Free and open source.", "inLanguage": "en", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows, macOS, Linux", "license": "https://www.gnu.org/licenses/agpl-3.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": ["https://github.com/Stealtharrow90/radastra", "https://pypi.org/project/radastra/"]}</script>
+</head>
+<body>
+<header><div class="in">
+<a class="name" href="./"><img src="images/icon.png" width="32" height="32" alt="">Radastra</a>
+<nav><a href="#install">Install</a><a class="opt" href="https://github.com/Stealtharrow90/radastra">GitHub</a><a href="fr/" lang="fr" hreflang="fr">Français</a></nav>
+</div></header>
+<main>
+<section class="hero">
+<img class="sky" src="images/galaxy.webp" width="1650" height="1620" alt="A Radastra memory shown as a galaxy: each star is a note, and the notes Claude has just read have a golden ring." fetchpriority="high">
+<div class="in"><div class="txt">
+<h1>See what Claude remembers. Decide what it keeps.</h1>
+<p class="lead">Radastra gives Claude a memory made of your own Markdown notes, on your computer. Each star is a note. A golden ring means Claude has just read it.</p>
+<div class="go"><a class="btn main" href="https://github.com/Stealtharrow90/radastra/releases/latest">Download for Windows</a><a class="btn" href="https://github.com/Stealtharrow90/radastra">View on GitHub</a></div>
+<p class="small">Free and open source. Also on macOS and Linux.</p>
+</div></div>
+</section>
+<section class="band show"><div class="in">
+<h2>Nothing goes in without your click</h2>
+<video id="demo" width="2400" height="1350" poster="images/still-en.webp" muted loop playsinline controls preload="none" aria-label="Demo: the notes Claude has read are listed, a suggested note is opened, then kept."><source src="images/demo-en.mp4" type="video/mp4"></video>
+<p class="small">Shown with the example vault of Alex, an invented person. It comes with Radastra, so you can look around before choosing your own notes.</p>
+</div></section>
+<section class="band"><div class="in">
+<div class="row"><div class="t"><h2>Know what Claude has read</h2><p>Notes read in the last two hours are circled in the galaxy and listed by time. Radastra keeps neither their text nor your searches in that list.</p></div><figure class="shot" aria-label="The Read by Claude panel, with five notes and the time each was read."><strong class="h2 ">Read by Claude</strong><p class="hint">Notes Claude read in the last 2 hours, live. Neither note text nor searches are kept.</p><ul><li><span class="button proposal"><span class="title">Sourdough bread</span><span class="meta">17:54 · desktop · 1200 tokens · × 2</span></span></li><li><span class="button proposal"><span class="title">Starter</span><span class="meta">17:53 · desktop · 390 tokens</span></span></li><li><span class="button proposal"><span class="title">Japan</span><span class="meta">17:37 · claude.ai · 490 tokens</span></span></li><li><span class="button proposal"><span class="title">Constellations</span><span class="meta">16:45 · claude.ai · 360 tokens</span></span></li><li><span class="button proposal"><span class="title">Wake-up</span><span class="meta">16:05 · desktop · 280 tokens</span></span></li></ul><p class="hint">Total: 2720 tokens served (estimate)</p></figure></div>
+<div class="row"><div class="t"><h2>Keep, correct or refuse</h2><p>Ask Claude to remember something and its note waits in “To review”. Anything that looks like a password or a key is flagged first.</p></div><figure class="shot" aria-label="A note about a guitar lesson, suggested by Claude, with the buttons Correct, Refuse and Keep."><span class="button back">Back to the list</span><strong class="h3 ">Tuesday guitar lesson</strong><p class="meta">29.12.2026 09:02 · music · #guitar #lesson</p><p class="summary">Summary of the last lesson with Lucy.</p><pre class="body"># Tuesday guitar lesson
+
+Summary suggested by Claude from what you told me.
+
+- Practise the F barre chord 5 minutes a day.
+- Next lesson: the right hand.</pre><div class="actions"><span class="domain-row"><span>Domain</span><span class="select">music</span></span><div class="buttons"><span class="button fix">Correct</span><span class="button refuse">Refuse</span><span class="button keep">Keep</span></div></div></figure></div>
+<div class="row"><div class="t"><h2>Fix notes that are out of date</h2><p>Tell Claude that something has changed. It suggests a change to the existing note, and you see the text before and after. Then you apply it or refuse it.</p></div>
+<figure class="shot" aria-label="A change to the Starter note, suggested by Claude, with the old line crossed out and the new line below."><span class="button back">Back to the list</span><strong class="h3 ">Starter</strong><p class="meta">31.12.2026 17:55 · Change · cooking</p><p class="summary">In winter, the starter is fed every day.</p><div class="change"><p class="meta path">cooking/Starter.md</p><p class="edit-label">Note text</p><div class="diff"><div class="line same"><span class="sign"></span><span class="text">Starter begun on 14 September with rye flour.</span></div><div class="line same"><span class="sign"></span><span class="text"></span></div><div class="line old"><span class="sign">−</span><span class="text">- Feeding: 1 part starter, 1 part flour, 1 part water, every two days.</span></div><div class="line new"><span class="sign">+</span><span class="text">- Feeding: 1 part starter, 1 part flour, 1 part water, every day in winter.</span></div><div class="line same"><span class="sign"></span><span class="text">- In the fridge during the week, taken out on Friday evening for Saturday's [[Sourdough bread]].</span></div><div class="line same"><span class="sign"></span><span class="text">- Problem solved: too runny at first, now less water.</span></div></div></div><div class="actions"><div class="buttons"><span class="button refuse">Refuse</span><span class="button keep">Apply</span></div></div></figure></div>
+</div></section>
+<section class="band facts"><div class="in"><h2>Your notes stay yours</h2><ul><li><h3>Plain files</h3><p>Markdown notes in a folder you choose, readable with or without Radastra.</p></li><li><h3>Works with Obsidian</h3><p>An existing Obsidian vault works as it is.</p></li><li><h3>No account, no telemetry</h3><p>Radastra itself sends nothing. The notes Claude reads do go to Anthropic, like anything you write to Claude.</p></li><li><h3>Claude reads little</h3><p>A short wake-up note first, then a summary, then only the notes it needs.</p></li><li><h3>No blank page</h3><p>Import what Claude already knows about you, and keep only what is right.</p></li><li><h3>Open source</h3><p>The code is public under the AGPL-3.0 licence, and Radastra is free.</p></li></ul></div></section>
+<section class="band get" id="install"><div class="in">
+<h2>Install Radastra</h2>
+<div class="two">
+<div><h3>Windows</h3><p>Download the installer and run it. No administrator rights and no Python needed.</p><a class="btn main" href="https://github.com/Stealtharrow90/radastra/releases/latest">Download for Windows</a><p class="small">The installer is not signed yet, so Windows may show “Windows protected your PC”. Click “More info”, then “Run anyway”.</p></div>
+<div><h3>macOS, Linux</h3><p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, then run this in a terminal:</p><pre>uv tool install radastra</pre><p class="small">On Linux, the window also needs Qt:</p><pre>uv tool install radastra --with "pywebview[qt]"</pre></div>
+</div>
+<h3>Then connect it to Claude</h3><ol><li>Open Radastra from the Start menu, or with <code>radastra --ui</code> in a terminal.</li><li>Click “Choose my vault”. An empty folder becomes a starter vault.</li><li>Quit Claude Desktop, then click “Connect to Claude” in Radastra.</li><li>Open Claude and ask: “What is in my Radastra memory?”</li></ol>
+</div></section>
+<section class="band fit"><div class="in"><h2>Is it for you?</h2>
+<div class="two"><div><h3>Yes, if</h3><p>You use Claude Desktop or Claude Code, you want to know what it remembers about you, and you like files you can open yourself.</p></div><div><h3>Probably not, if</h3><p>You want a memory that fills itself without asking, search by meaning rather than by words, or a memory shared by a team. Other tools do that better.</p></div></div>
+<p>Radastra is young: version 0.1, made by one person who uses it every day on Windows. Tests run on Windows, macOS and Linux, but daily use on macOS and Linux has not been tried yet.</p></div></section>
+</main>
+<footer><div class="in"><span>Radastra is an independent project, not affiliated with Anthropic.</span><a href="https://github.com/Stealtharrow90/radastra">GitHub</a><a href="https://pypi.org/project/radastra/">PyPI</a><a href="https://github.com/Stealtharrow90/radastra/issues">Report a problem</a><a href="https://github.com/Stealtharrow90/radastra/blob/HEAD/LICENSE">AGPL-3.0</a></div></footer>
+</body>
+</html>

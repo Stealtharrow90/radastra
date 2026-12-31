@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radastra : voyez ce que Claude retient, décidez ce qu’il garde</title>
+<meta name="description" content="Radastra donne à Claude une mémoire faite de vos notes Markdown, sur votre ordinateur. Voyez ce qu’il lit et validez ce qu’il garde. Gratuit et open source.">
+<link rel="canonical" href="https://stealtharrow90.github.io/radastra/fr/">
+<link rel="alternate" hreflang="en" href="https://stealtharrow90.github.io/radastra/">
+<link rel="alternate" hreflang="fr" href="https://stealtharrow90.github.io/radastra/fr/">
+<link rel="alternate" hreflang="x-default" href="https://stealtharrow90.github.io/radastra/">
+<link rel="icon" type="image/png" href="../images/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Radastra : voyez ce que Claude retient, décidez ce qu’il garde">
+<meta property="og:description" content="Radastra donne à Claude une mémoire faite de vos notes Markdown, sur votre ordinateur. Voyez ce qu’il lit et validez ce qu’il garde. Gratuit et open source.">
+<meta property="og:url" content="https://stealtharrow90.github.io/radastra/fr/">
+<meta property="og:image" content="https://stealtharrow90.github.io/radastra/images/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#020207">
+<link rel="stylesheet" href="../style.css">
+<script src="../demo.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Radastra", "url": "https://stealtharrow90.github.io/radastra/fr/", "description": "Radastra donne à Claude une mémoire faite de vos notes Markdown, sur votre ordinateur. Voyez ce qu’il lit et validez ce qu’il garde. Gratuit et open source.", "inLanguage": "fr", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows, macOS, Linux", "license": "https://www.gnu.org/licenses/agpl-3.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": ["https://github.com/Stealtharrow90/radastra", "https://pypi.org/project/radastra/"]}</script>
+</head>
+<body>
+<header><div class="in">
+<a class="name" href="./"><img src="../images/icon.png" width="32" height="32" alt="">Radastra</a>
+<nav><a href="#install">Installer</a><a class="opt" href="https://github.com/Stealtharrow90/radastra">GitHub</a><a href="../" lang="en" hreflang="en">English</a></nav>
+</div></header>
+<main>
+<section class="hero">
+<img class="sky" src="../images/galaxy.webp" width="1650" height="1620" alt="Une mémoire Radastra affichée en galaxie : chaque étoile est une note, et celles que Claude vient de lire ont un anneau doré." fetchpriority="high">
+<div class="in"><div class="txt">
+<h1>Voyez ce que Claude retient. Décidez ce qu’il garde.</h1>
+<p class="lead">Radastra donne à Claude une mémoire faite de vos propres notes Markdown, sur votre ordinateur. Chaque étoile est une note. Un anneau doré : Claude vient de la lire.</p>
+<div class="go"><a class="btn main" href="https://github.com/Stealtharrow90/radastra/releases/latest">Télécharger pour Windows</a><a class="btn" href="https://github.com/Stealtharrow90/radastra">Voir sur GitHub</a></div>
+<p class="small">Gratuit et open source. Aussi sur macOS et Linux.</p>
+</div></div>
+</section>
+<section class="band show"><div class="in">
+<h2>Rien n’entre sans votre clic</h2>
+<video id="demo" width="2400" height="1350" poster="../images/still-fr.webp" muted loop playsinline controls preload="none" aria-label="Démonstration : les notes lues par Claude sont listées, une note proposée est ouverte, puis gardée."><source src="../images/demo-fr.mp4" type="video/mp4"></video>
+<p class="small">Avec le coffre d’exemple de Camille, une personne inventée. Il est fourni avec Radastra : vous pouvez explorer avant de choisir vos propres notes.</p>
+</div></section>
+<section class="band"><div class="in">
+<div class="row"><div class="t"><h2>Sachez ce que Claude a lu</h2><p>Les notes lues ces deux dernières heures sont entourées dans la galaxie et listées avec l’heure. Radastra ne garde dans cette liste ni leur texte ni vos recherches.</p></div><figure class="shot" aria-label="Le panneau Lu par Claude, avec cinq notes et l’heure de chaque lecture."><strong class="h2 ">Lu par Claude</strong><p class="hint">Notes lues par Claude depuis 2 heures, en direct. Ni le texte des notes ni les recherches ne sont gardés.</p><ul><li><span class="button proposal"><span class="title">Pain au levain</span><span class="meta">17:54 · bureau · 1280 tokens · × 2</span></span></li><li><span class="button proposal"><span class="title">Levain</span><span class="meta">17:53 · bureau · 410 tokens</span></span></li><li><span class="button proposal"><span class="title">Japon</span><span class="meta">17:37 · claude.ai · 520 tokens</span></span></li><li><span class="button proposal"><span class="title">Constellations</span><span class="meta">16:45 · claude.ai · 380 tokens</span></span></li><li><span class="button proposal"><span class="title">Réveil</span><span class="meta">16:05 · bureau · 300 tokens</span></span></li></ul><p class="hint">Total : 2890 tokens servis (estimation)</p></figure></div>
+<div class="row"><div class="t"><h2>Gardez, corrigez ou refusez</h2><p>Demandez à Claude de retenir quelque chose : sa note attend dans « À valider ». Ce qui ressemble à un mot de passe ou à une clé est signalé avant.</p></div><figure class="shot" aria-label="Une note sur un cours de guitare, proposée par Claude, avec les boutons Corriger, Refuser et Garder."><span class="button back">Retour à la liste</span><strong class="h3 ">Cours de guitare du mardi</strong><p class="meta">29.12.2026 09:02 · musique · #guitare #cours</p><p class="summary">Résumé du dernier cours avec Lucie.</p><pre class="body"># Cours de guitare du mardi
+
+Résumé proposé par Claude à partir de ce que tu m'as raconté.
+
+- Travailler le barré de fa 5 minutes par jour.
+- Prochain cours : la main droite.</pre><div class="actions"><span class="domain-row"><span>Domaine</span><span class="select">musique</span></span><div class="buttons"><span class="button fix">Corriger</span><span class="button refuse">Refuser</span><span class="button keep">Garder</span></div></div></figure></div>
+<div class="row"><div class="t"><h2>Corrigez les notes dépassées</h2><p>Dites à Claude que quelque chose a changé. Il propose une modification de la note existante, et vous voyez le texte avant et après. Vous l’appliquez ou la refusez.</p></div>
+<figure class="shot" aria-label="Une modification de la note Levain, proposée par Claude : l’ancienne ligne est barrée, la nouvelle est dessous."><span class="button back">Retour à la liste</span><strong class="h3 ">Levain</strong><p class="meta">31.12.2026 17:55 · Modification · cuisine</p><p class="summary">En hiver, le levain se nourrit chaque jour.</p><div class="change"><p class="meta path">cuisine/Levain.md</p><p class="edit-label">Texte de la note</p><div class="diff"><div class="line same"><span class="sign"></span><span class="text">Levain démarré le 14 septembre avec de la farine de seigle.</span></div><div class="line same"><span class="sign"></span><span class="text"></span></div><div class="line old"><span class="sign">−</span><span class="text">- Nourrissage : 1 part de levain, 1 de farine, 1 d'eau, tous les deux jours.</span></div><div class="line new"><span class="sign">+</span><span class="text">- Nourrissage : 1 part de levain, 1 de farine, 1 d'eau, tous les jours en hiver.</span></div><div class="line same"><span class="sign"></span><span class="text">- Au frigo la semaine, sorti le vendredi soir pour le [[Pain au levain]] du samedi.</span></div><div class="line same"><span class="sign"></span><span class="text">- Problème réglé : trop liquide au début, passé à moins d'eau.</span></div></div></div><div class="actions"><div class="buttons"><span class="button refuse">Refuser</span><span class="button keep">Appliquer</span></div></div></figure></div>
+</div></section>
+<section class="band facts"><div class="in"><h2>Vos notes restent à vous</h2><ul><li><h3>De simples fichiers</h3><p>Des notes Markdown dans le dossier de votre choix, lisibles avec ou sans Radastra.</p></li><li><h3>Compatible avec Obsidian</h3><p>Un coffre Obsidian existant marche tel quel.</p></li><li><h3>Aucun compte, aucune télémétrie</h3><p>Radastra lui-même n’envoie rien. Les notes que Claude lit sont transmises à Anthropic, comme tout ce que vous écrivez à Claude.</p></li><li><h3>Claude lit peu</h3><p>D’abord un court réveil, puis un sommaire, puis seulement les notes utiles.</p></li><li><h3>Pas de page blanche</h3><p>Importez ce que Claude sait déjà de vous, et gardez seulement ce qui est juste.</p></li><li><h3>Open source</h3><p>Le code est public, sous licence AGPL-3.0, et Radastra est gratuit.</p></li></ul></div></section>
+<section class="band get" id="install"><div class="in">
+<h2>Installer Radastra</h2>
+<div class="two">
+<div><h3>Windows</h3><p>Téléchargez l’installateur et lancez-le. Ni droits d’administrateur ni Python nécessaires.</p><a class="btn main" href="https://github.com/Stealtharrow90/radastra/releases/latest">Télécharger pour Windows</a><p class="small">L’installateur n’est pas encore signé : Windows peut afficher « Windows a protégé votre ordinateur ». Cliquez sur « Informations complémentaires », puis « Exécuter quand même ».</p></div>
+<div><h3>macOS, Linux</h3><p>Installez <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, puis tapez dans un terminal :</p><pre>uv tool install radastra</pre><p class="small">Sous Linux, la fenêtre a aussi besoin de Qt :</p><pre>uv tool install radastra --with "pywebview[qt]"</pre></div>
+</div>
+<h3>Puis branchez-le à Claude</h3><ol><li>Ouvrez Radastra depuis le menu Démarrer, ou avec <code>radastra --ui</code> dans un terminal.</li><li>Cliquez sur « Choisir mon coffre ». Un dossier vide devient un coffre de départ.</li><li>Quittez Claude de bureau, puis cliquez sur « Brancher à Claude » dans Radastra.</li><li>Ouvrez Claude et demandez : « Qu’y a-t-il dans ma mémoire Radastra ? »</li></ol>
+</div></section>
+<section class="band fit"><div class="in"><h2>Est-ce pour vous ?</h2>
+<div class="two"><div><h3>Oui, si</h3><p>Vous utilisez Claude de bureau ou Claude Code, vous voulez savoir ce qu’il retient de vous, et vous aimez les fichiers que vous pouvez ouvrir vous-même.</p></div><div><h3>Sans doute pas, si</h3><p>Vous cherchez une mémoire qui se remplit sans rien demander, une recherche par le sens plutôt que par les mots, ou une mémoire partagée en équipe. D’autres outils font cela mieux.</p></div></div>
+<p>Radastra est jeune : version 0.1, faite par une seule personne qui l’utilise chaque jour sous Windows. Les tests tournent sous Windows, macOS et Linux, mais l’usage quotidien sous macOS et Linux n’a pas encore été essayé.</p></div></section>
+</main>
+<footer><div class="in"><span>Radastra est un projet indépendant, sans lien avec Anthropic.</span><a href="https://github.com/Stealtharrow90/radastra">GitHub</a><a href="https://pypi.org/project/radastra/">PyPI</a><a href="https://github.com/Stealtharrow90/radastra/issues">Signaler un problème</a><a href="https://github.com/Stealtharrow90/radastra/blob/HEAD/LICENSE">AGPL-3.0</a></div></footer>
+</body>
+</html>
